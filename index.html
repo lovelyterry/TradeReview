@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content" />
+    <title>tradereview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      if (localStorage.getItem('ibkr_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+      document.documentElement.classList.add('__TAURI_INTERNALS__' in window ? 'is-app' : 'is-web');
+      if (window.__ANDROID_INSETS__) {
+        try {
+          document.documentElement.style.setProperty('--safe-area-top', window.__ANDROID_INSETS__.top() + 'px');
+          document.documentElement.style.setProperty('--safe-area-bottom', window.__ANDROID_INSETS__.bottom() + 'px');
+        } catch (e) {}
+      }
+    </script>
+    <style>
+      #app-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background-color: #f3f3f3;
+        color: #1f1f1f;
+        user-select: none;
+        opacity: 1;
+        transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      html.dark #app-boot-splash {
+        background-color: #1f1f1f;
+        color: #cccccc;
+      }
+      #app-boot-splash.fade-out {
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-100/80 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen antialiased flex flex-col">
+    <div id="app-boot-splash" aria-hidden="true">
+      <div style="width:56px;height:56px;border-radius:16px;background:#ffffff;box-shadow:0 2px 10px rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:center;">
+        <svg width="38" height="38" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="bootGullGrad" x1="4" y1="19.6" x2="28" y2="10.6" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#1E40AF"/>
+              <stop offset="55%" stop-color="#2563EB"/>
+              <stop offset="100%" stop-color="#0EA5E9"/>
+            </linearGradient>
+          </defs>
+          <path
+            d="M4.1 19.8C6.3 13.0 12.1 12.2 15.5 18.0C18.1 11.0 23.7 9.4 27.9 13.4C24.1 12.1 20.0 13.8 17.0 21.4C16.5 22.6 14.9 22.6 14.4 21.3C11.8 15.4 8.1 15.7 4.1 19.8Z"
+            fill="url(#bootGullGrad)"
+          />
+        </svg>
+      </div>
+      <div style="font-size:15px;font-weight:700;letter-spacing:-0.2px;">TradeReview</div>
+    </div>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

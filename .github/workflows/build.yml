@@ -1,0 +1,370 @@
+name: CI & Auto Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck & Rust Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Linux webkit deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Vite production build
+        run: npm run build
+
+      - name: Cargo check
+        run: cargo check --manifest-path src-tauri/Cargo.toml
+
+  build-desktop:
+    name: Build Desktop (${{ matrix.name }})
+    needs: check
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            platform: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+            args: '--target x86_64-pc-windows-msvc'
+          - name: windows-arm64
+            platform: windows-latest
+            rust_target: aarch64-pc-windows-msvc
+            args: '--target aarch64-pc-windows-msvc'
+          - name: macos-arm64
+            platform: macos-latest
+            rust_target: aarch64-apple-darwin
+            args: '--target aarch64-apple-darwin'
+          - name: macos-x64
+            platform: macos-latest
+            rust_target: x86_64-apple-darwin
+            args: '--target x86_64-apple-darwin'
+          - name: linux-x64
+            platform: ubuntu-latest
+            rust_target: x86_64-unknown-linux-gnu
+            args: ''
+          - name: linux-arm64
+            platform: ubuntu-24.04-arm
+            rust_target: aarch64-unknown-linux-gnu
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync version from git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e "
+            const fs = require('fs');
+            for (const f of ['package.json', 'src-tauri/tauri.conf.json']) {
+              const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+              j.version = '${VER}';
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+            }
+          "
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.name }}
+
+      - name: Install Linux dependencies
+        if: startsWith(matrix.platform, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Tauri desktop bundles
+        uses: tauri-apps/tauri-action@v0
+        with:
+          args: ${{ matrix.args }}
+
+      - name: Collect flat desktop release assets
+        shell: bash
+        run: |
+          mkdir -p release-out
+          if [[ "${{ matrix.platform }}" == "windows-latest" ]]; then
+            EXE=$(find "src-tauri/target/${{ matrix.rust_target }}/release" -maxdepth 1 -type f \( -name "TradeReview.exe" -o -name "app.exe" \) | head -n 1)
+            if [[ -n "$EXE" ]]; then
+              cp "$EXE" "release-out/TradeReview-${{ matrix.name }}-portable.exe"
+            fi
+          fi
+          find src-tauri/target -type f \( -path "*/release/bundle/dmg/*.dmg" -o -path "*/release/bundle/appimage/*.AppImage" -o -path "*/release/bundle/deb/*.deb" -o -path "*/release/bundle/nsis/*.exe" -o -path "*/release/bundle/msi/*.msi" \) -exec cp {} release-out/ \;
+          ls -la release-out/
+
+      - name: Upload desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}
+          path: release-out/*
+          if-no-files-found: warn
+
+  build-android:
+    name: Build Android (${{ matrix.name }})
+    needs: check
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: android-arm64
+            tauri_target: aarch64
+            rust_target: aarch64-linux-android
+          - name: android-armv7
+            tauri_target: armv7
+            rust_target: armv7-linux-androideabi
+          - name: android-x86_64
+            tauri_target: x86_64
+            rust_target: x86_64-linux-android
+          - name: android-x86
+            tauri_target: i686
+            rust_target: i686-linux-android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync version from git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e "
+            const fs = require('fs');
+            for (const f of ['package.json', 'src-tauri/tauri.conf.json']) {
+              const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+              j.version = '${VER}';
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+            }
+          "
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Android NDK & SDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then
+            SDKM=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          fi
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "ndk;27.2.12479018" "platforms;android-36" "build-tools;35.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+
+      - name: Setup Rust & Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.name }}
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Android Release APK (${{ matrix.name }})
+        run: npx tauri android build --apk --split-per-abi --target ${{ matrix.tauri_target }}
+
+      - name: Align, sign and rename Android APK
+        run: |
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk/universal/release src-tauri/gen/android/app/build/outputs/apk -name "*.apk" 2>/dev/null | head -n 1)
+          mkdir -p android-out
+          KEYSTORE="$HOME/.android/debug.keystore"
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$KEYSTORE" ]; then
+            keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TradeReview,O=TradeReview,C=US"
+          fi
+          ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$ZIPALIGN" -f -p 4 "$RAW_APK" "android-out/aligned.apk"
+          "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out "android-out/TradeReview-${{ matrix.name }}.apk" "android-out/aligned.apk"
+          rm -f "android-out/aligned.apk" "android-out/TradeReview-${{ matrix.name }}.apk.idsig"
+          ls -lh "android-out/TradeReview-${{ matrix.name }}.apk"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-apk
+          path: android-out/TradeReview-${{ matrix.name }}.apk
+          if-no-files-found: error
+
+  build-ios:
+    name: Build iOS Unsigned IPA (arm64)
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync version from git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e "
+            const fs = require('fs');
+            for (const f of ['package.json', 'src-tauri/tauri.conf.json']) {
+              const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+              j.version = '${VER}';
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+            }
+          "
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Rust & iOS target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ios-arm64
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend dist
+        run: npm run build
+
+      - name: Initialize Tauri iOS project (unsigned)
+        run: |
+          npx tauri ios init --ci
+          PBX=$(find src-tauri/gen/apple -name "project.pbxproj" | head -n 1)
+          node -e "
+            const fs = require('fs');
+            let s = fs.readFileSync('${PBX}', 'utf8');
+            s = s.replace(/CODE_SIGN_STYLE = [^;]*;/g, '');
+            s = s.replace(/DEVELOPMENT_TEAM = [^;]*;/g, '');
+            s = s.replace(/buildSettings = \{/g, 'buildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGNING_ALLOWED = NO;\n\t\t\t\tCODE_SIGNING_REQUIRED = NO;\n\t\t\t\tCODE_SIGN_IDENTITY = \"\";');
+            fs.writeFileSync('${PBX}', s);
+          "
+
+      - name: Build unsigned iOS .app
+        run: |
+          npx tauri ios build --ci --target aarch64 || true
+          APP_PATH=$(find src-tauri/gen/apple -name "*.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "No .app bundle produced"
+            exit 1
+          fi
+          echo "Built .app: $APP_PATH"
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find src-tauri/gen/apple -name "*.app" -type d | head -n 1)
+          mkdir -p ios-out/Payload
+          cp -R "$APP_PATH" ios-out/Payload/
+          cd ios-out
+          zip -qry TradeReview-ios-arm64-unsigned.ipa Payload
+
+      - name: Upload iOS unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-arm64-unsigned-ipa
+          path: ios-out/TradeReview-ios-arm64-unsigned.ipa
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish Formal Release
+    needs: [build-desktop, build-android, build-ios]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets/
+
+      - name: Create or update GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release upload "${{ github.ref_name }}" release-assets/* --clobber
+          else
+            gh release create "${{ github.ref_name }}" release-assets/* \
+              --title "TradeReview ${{ github.ref_name }}" \
+              --generate-notes
+          fi

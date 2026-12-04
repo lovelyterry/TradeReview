@@ -1,0 +1,14 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="trSideGull" x1="4" y1="19.6" x2="28" y2="10.6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E40AF"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#FFFFFF"/>
+  <path
+    d="M4.1 19.8C6.3 13.0 12.1 12.2 15.5 18.0C18.1 11.0 23.7 9.4 27.9 13.4C24.1 12.1 20.0 13.8 17.0 21.4C16.5 22.6 14.9 22.6 14.4 21.3C11.8 15.4 8.1 15.7 4.1 19.8Z"
+    fill="url(#trSideGull)"
+  />
+</svg>
