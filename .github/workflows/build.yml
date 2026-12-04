@@ -146,7 +146,7 @@ jobs:
               cp "$EXE" "release-out/TradeReview-${{ matrix.name }}-portable.exe"
             fi
           fi
-          find src-tauri/target -type f \( -path "*/release/bundle/dmg/*.dmg" -o -path "*/release/bundle/appimage/*.AppImage" -o -path "*/release/bundle/deb/*.deb" -o -path "*/release/bundle/nsis/*.exe" -o -path "*/release/bundle/msi/*.msi" \) -exec cp {} release-out/ \;
+          find src-tauri/target -type f \( -path "*/release/bundle/dmg/*.dmg" -o \( -path "*/release/bundle/appimage/*.AppImage" ! -name "linuxdeploy*" \) -o -path "*/release/bundle/deb/*.deb" -o -path "*/release/bundle/nsis/*.exe" -o -path "*/release/bundle/msi/*.msi" \) -exec cp {} release-out/ \;
           ls -la release-out/
 
       - name: Upload desktop artifacts
@@ -206,6 +206,9 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install Android NDK & SDK
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -231,6 +234,8 @@ jobs:
         run: npm ci
 
       - name: Build Android Release APK (${{ matrix.name }})
+        env:
+          RUSTFLAGS: "-C force-unwind-tables=no -C link-arg=-Wl,--gc-sections -C link-arg=-Wl,--icf=all -C link-arg=-Wl,-O2"
         run: npx tauri android build --apk --split-per-abi --target ${{ matrix.tauri_target }}
 
       - name: Align, sign and rename Android APK
