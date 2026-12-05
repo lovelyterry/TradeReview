@@ -239,19 +239,27 @@ jobs:
         run: npx tauri android build --apk --split-per-abi --target ${{ matrix.tauri_target }}
 
       - name: Align, sign and rename Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk/universal/release src-tauri/gen/android/app/build/outputs/apk -name "*.apk" 2>/dev/null | head -n 1)
           mkdir -p android-out
-          KEYSTORE="$HOME/.android/debug.keystore"
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$KEYSTORE" ]; then
-            keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TradeReview,O=TradeReview,C=US"
-          fi
+          KEYSTORE="$RUNNER_TEMP/release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
           ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$ZIPALIGN" -f -p 4 "$RAW_APK" "android-out/aligned.apk"
-          "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android --out "android-out/TradeReview-${{ matrix.name }}.apk" "android-out/aligned.apk"
-          rm -f "android-out/aligned.apk" "android-out/TradeReview-${{ matrix.name }}.apk.idsig"
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE" \
+            --ks-pass "env:ANDROID_KEYSTORE_PASSWORD" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --key-pass "env:ANDROID_KEY_PASSWORD" \
+            --out "android-out/TradeReview-${{ matrix.name }}.apk" \
+            "android-out/aligned.apk"
+          rm -f "$KEYSTORE" "android-out/aligned.apk" "android-out/TradeReview-${{ matrix.name }}.apk.idsig"
           ls -lh "android-out/TradeReview-${{ matrix.name }}.apk"
 
       - name: Upload Android APK artifact
