@@ -456,7 +456,7 @@ pub async fn fetch_market_chart(
 
     let (yf_range, yf_interval) = match range.as_str() {
         "1d" => (Range::D1, Interval::I5m),
-        "5d" => (Range::D5, Interval::I15m),
+        "5d" => (Range::D5, Interval::I5m),
         "day_k" => (Range::Y2, Interval::D1),
         "week_k" => (Range::Y10, Interval::W1),
         "month_k" => (Range::Max, Interval::M1),

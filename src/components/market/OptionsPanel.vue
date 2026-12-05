@@ -244,128 +244,222 @@
         class="relative flex-1 min-h-[220px] sm:min-h-[280px] flex flex-col border border-slate-200/80 dark:border-slate-700/80 rounded-xl overflow-hidden bg-white dark:bg-slate-900/60"
       >
         <div
-          ref="chainScrollRef"
-          v-drag-scroll
-          class="flex-1 min-h-0 overflow-y-auto table-scroll-x relative"
+          class="flex-1 min-h-0 flex flex-col relative"
         >
-          <table class="w-full text-[11px] font-mono-num border-collapse min-w-[420px]">
-            <thead class="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 text-slate-400 border-b border-slate-200 dark:border-slate-700/80">
-              <tr>
-                <!-- Call 侧列（从外到内对称排布：最靠近行权价的是买盘 -> 卖盘 -> 最新价） -->
-                <th
-                  v-for="col in callDisplayColumns"
-                  :key="'ch-' + col.key"
-                  class="px-2 py-2 text-right font-medium whitespace-nowrap"
-                >
-                  {{ col.label }}
-                </th>
-
-                <!-- 居中行权价列 -->
-                <th
-                  ref="strikeHeaderRef"
-                  class="px-2.5 py-2 text-center font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-x border-slate-200/80 dark:border-slate-700/80 whitespace-nowrap"
-                >
-                  行权价
-                </th>
-
-                <!-- Put 侧列（从内到外对称排布：最靠近行权价的是买盘 -> 卖盘 -> 最新价） -->
-                <th
-                  v-for="col in putDisplayColumns"
-                  :key="'ph-' + col.key"
-                  class="px-2 py-2 text-left font-medium whitespace-nowrap"
-                >
-                  {{ col.label }}
-                </th>
-              </tr>
-            </thead>
-
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
-              <template v-for="(row, idx) in visibleTChainRows" :key="row.strike">
-                <!-- 标的现价胶囊分割线（插在恰好跨越现价的两行之间） -->
-                <tr v-if="visibleSpotDividerIndex === idx" ref="spotDividerRef" class="border-0">
-                  <td :colspan="callDisplayColumns.length + putDisplayColumns.length + 1" class="p-0 relative h-5 bg-transparent">
-                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-slate-400/70 dark:bg-slate-500/80"></div>
-                    <div class="relative z-10 flex justify-center items-center h-full">
-                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono-num bg-slate-200 dark:bg-slate-300 text-slate-900 shadow-xs">
-                        {{ formatSpotPrice(spotPrice!) }}
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-
-                <tr class="group">
-                  <!-- Call 侧单元格 -->
-                  <td
+          <!-- 固定表头：左侧 Call 独立横向滚动 | 中间行权价固定 | 右侧 Put 独立横向滚动 -->
+          <div class="flex items-stretch shrink-0 border-b border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-[11px] font-mono-num text-slate-400 z-20">
+            <div ref="callHeadRef" class="flex-1 min-w-0 overflow-hidden">
+              <table class="w-max min-w-full table-fixed border-collapse ml-auto">
+                <colgroup>
+                  <col
                     v-for="col in callDisplayColumns"
-                    :key="'c-' + row.strike + '-' + col.key"
-                    @click="row.call && openContractDetail(row.call)"
-                    :class="[
-                      'px-2 py-2 text-right whitespace-nowrap',
-                      row.call ? 'cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-700/50' : '',
-                      row.call?.inTheMoney
-                        ? 'bg-blue-50/70 dark:bg-slate-800/80'
-                        : 'bg-white dark:bg-slate-900/40',
-                      getCellColorClass(col.key, 'CALL', row.call)
-                    ]"
-                  >
-                    {{ formatCellValue(col.key, row.call, row.callGreeks) }}
-                  </td>
+                    :key="'ch-col-' + col.key"
+                    :style="{ width: getTChainColWidth(col.key) + 'px' }"
+                  />
+                </colgroup>
+                <thead>
+                  <tr class="h-[34px]">
+                    <th
+                      v-for="col in callDisplayColumns"
+                      :key="'ch-' + col.key"
+                      class="px-2 py-0 text-right font-medium whitespace-nowrap"
+                    >
+                      {{ col.label }}
+                    </th>
+                  </tr>
+                </thead>
+              </table>
+            </div>
 
-                  <!-- 中间行权价 -->
-                  <td
+            <div class="w-[72px] sm:w-[82px] shrink-0 h-[34px] flex items-center justify-center font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-x border-slate-200/80 dark:border-slate-700/80 whitespace-nowrap">
+              行权价
+            </div>
+
+            <div ref="putHeadRef" class="flex-1 min-w-0 overflow-hidden">
+              <table class="w-max min-w-full table-fixed border-collapse">
+                <colgroup>
+                  <col
+                    v-for="col in putDisplayColumns"
+                    :key="'ph-col-' + col.key"
+                    :style="{ width: getTChainColWidth(col.key) + 'px' }"
+                  />
+                </colgroup>
+                <thead>
+                  <tr class="h-[34px]">
+                    <th
+                      v-for="col in putDisplayColumns"
+                      :key="'ph-' + col.key"
+                      class="px-2 py-0 text-left font-medium whitespace-nowrap"
+                    >
+                      {{ col.label }}
+                    </th>
+                  </tr>
+                </thead>
+              </table>
+            </div>
+          </div>
+
+          <!-- 纵向共享滚动区：中间行权价水平固定，Call / Put 各自独立左右滑动 -->
+          <div
+            ref="chainScrollRef"
+            class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative"
+          >
+            <div class="flex items-stretch w-full text-[11px] font-mono-num">
+              <!-- Call 侧表格 -->
+              <div
+                ref="callBodyRef"
+                v-drag-scroll
+                @scroll="syncCallScroll"
+                class="flex-1 min-w-0 overflow-x-auto table-scroll-x"
+              >
+                <table class="w-max min-w-full table-fixed border-collapse ml-auto">
+                  <colgroup>
+                    <col
+                      v-for="col in callDisplayColumns"
+                      :key="'cb-col-' + col.key"
+                      :style="{ width: getTChainColWidth(col.key) + 'px' }"
+                    />
+                  </colgroup>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    <template v-for="(row, idx) in visibleTChainRows" :key="'c-row-' + row.strike">
+                      <tr v-if="visibleSpotDividerIndex === idx" class="border-0 h-[22px]">
+                        <td :colspan="callDisplayColumns.length" class="p-0 relative h-[22px] bg-transparent">
+                          <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-slate-400/70 dark:bg-slate-500/80"></div>
+                        </td>
+                      </tr>
+                      <tr class="group h-[34px]">
+                        <td
+                          v-for="col in callDisplayColumns"
+                          :key="'c-' + row.strike + '-' + col.key"
+                          @pointerdown="row.call && onChainCellPointerDown(row.call, $event)"
+                          @pointermove="onChainCellPointerMove($event)"
+                          @pointerup="onChainCellPointerUp"
+                          @pointercancel="onChainCellPointerUp"
+                          @click="row.call && handleChainCellClick(row.call)"
+                          :class="[
+                            'px-2 py-0 h-[34px] text-right whitespace-nowrap',
+                            row.call ? 'cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-700/50' : '',
+                            row.call?.inTheMoney
+                              ? 'bg-blue-50/70 dark:bg-slate-800/80'
+                              : 'bg-white dark:bg-slate-900/40',
+                            getCellColorClass(col.key, 'CALL', row.call)
+                          ]"
+                        >
+                          {{ formatCellValue(col.key, row.call, row.callGreeks) }}
+                        </td>
+                      </tr>
+                    </template>
+                    <tr v-if="spotPrice != null && visibleSpotDividerIndex === visibleTChainRows.length" class="border-0 h-[22px]">
+                      <td :colspan="callDisplayColumns.length" class="p-0 relative h-[22px] bg-transparent">
+                        <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-slate-400/70 dark:bg-slate-500/80"></div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- 中间固定行权价列 -->
+              <div class="w-[72px] sm:w-[82px] shrink-0 border-x border-slate-200/70 dark:border-slate-700/70 divide-y divide-slate-100 dark:divide-slate-800/80 bg-slate-50 dark:bg-slate-900/90">
+                <template v-for="(row, idx) in visibleTChainRows" :key="'s-row-' + row.strike">
+                  <div
+                    v-if="visibleSpotDividerIndex === idx"
+                    ref="spotDividerRef"
+                    class="relative h-[22px] flex justify-center items-center border-0!"
+                  >
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-slate-400/70 dark:bg-slate-500/80"></div>
+                    <span class="relative z-10 px-2 py-0.5 rounded-full text-[10.5px] font-bold font-mono-num bg-slate-200 dark:bg-slate-300 text-slate-900 shadow-xs whitespace-nowrap">
+                      {{ formatSpotPrice(spotPrice!) }}
+                    </span>
+                  </div>
+                  <div
                     :class="[
-                      'px-2.5 py-2 text-center font-bold border-x border-slate-200/70 dark:border-slate-700/70 whitespace-nowrap',
+                      'h-[34px] px-1.5 flex items-center justify-center font-bold whitespace-nowrap',
                       row.isAtm
                         ? 'bg-slate-200/80 dark:bg-slate-700/90 text-slate-900 dark:text-white'
                         : 'bg-slate-50 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100'
                     ]"
                   >
                     {{ formatStrike(row.strike) }}
-                  </td>
-
-                  <!-- Put 侧单元格 -->
-                  <td
-                    v-for="col in putDisplayColumns"
-                    :key="'p-' + row.strike + '-' + col.key"
-                    @click="row.put && openContractDetail(row.put)"
-                    :class="[
-                      'px-2 py-2 text-left whitespace-nowrap',
-                      row.put ? 'cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-700/50' : '',
-                      row.put?.inTheMoney
-                        ? 'bg-blue-50/70 dark:bg-slate-800/80'
-                        : 'bg-white dark:bg-slate-900/40',
-                      getCellColorClass(col.key, 'PUT', row.put)
-                    ]"
-                  >
-                    {{ formatCellValue(col.key, row.put, row.putGreeks) }}
-                  </td>
-                </tr>
-              </template>
-
-              <!-- 如果现价高于所有行权价，分割线放末尾 -->
-              <tr v-if="spotPrice != null && visibleSpotDividerIndex === visibleTChainRows.length" ref="spotDividerRef" class="border-0">
-                <td :colspan="callDisplayColumns.length + putDisplayColumns.length + 1" class="p-0 relative h-5">
-                  <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-slate-400/70 dark:bg-slate-500/80"></div>
-                  <div class="relative z-10 flex justify-center items-center h-full">
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono-num bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100 border border-transparent dark:border-slate-500/80 shadow-xs">
-                      {{ formatSpotPrice(spotPrice) }}
-                    </span>
                   </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div
-            v-if="!showAllStrikes && tChainRows.length > visibleTChainRows.length"
-            class="py-2 text-center border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50"
-          >
-            <button
-              type="button"
-              @click="showAllStrikes = true"
-              class="px-3 py-1 rounded-lg text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer transition"
+                </template>
+                <div
+                  v-if="spotPrice != null && visibleSpotDividerIndex === visibleTChainRows.length"
+                  ref="spotDividerRef"
+                  class="relative h-[22px] flex justify-center items-center border-0!"
+                >
+                  <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-slate-400/70 dark:bg-slate-500/80"></div>
+                  <span class="relative z-10 px-2 py-0.5 rounded-full text-[10.5px] font-bold font-mono-num bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100 border border-transparent dark:border-slate-500/80 shadow-xs whitespace-nowrap">
+                    {{ formatSpotPrice(spotPrice) }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Put 侧表格 -->
+              <div
+                ref="putBodyRef"
+                v-drag-scroll
+                @scroll="syncPutScroll"
+                class="flex-1 min-w-0 overflow-x-auto table-scroll-x"
+              >
+                <table class="w-max min-w-full table-fixed border-collapse">
+                  <colgroup>
+                    <col
+                      v-for="col in putDisplayColumns"
+                      :key="'pb-col-' + col.key"
+                      :style="{ width: getTChainColWidth(col.key) + 'px' }"
+                    />
+                  </colgroup>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    <template v-for="(row, idx) in visibleTChainRows" :key="'p-row-' + row.strike">
+                      <tr v-if="visibleSpotDividerIndex === idx" class="border-0 h-[22px]">
+                        <td :colspan="putDisplayColumns.length" class="p-0 relative h-[22px] bg-transparent">
+                          <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-slate-400/70 dark:bg-slate-500/80"></div>
+                        </td>
+                      </tr>
+                      <tr class="group h-[34px]">
+                        <td
+                          v-for="col in putDisplayColumns"
+                          :key="'p-' + row.strike + '-' + col.key"
+                          @pointerdown="row.put && onChainCellPointerDown(row.put, $event)"
+                          @pointermove="onChainCellPointerMove($event)"
+                          @pointerup="onChainCellPointerUp"
+                          @pointercancel="onChainCellPointerUp"
+                          @click="row.put && handleChainCellClick(row.put)"
+                          :class="[
+                            'px-2 py-0 h-[34px] text-left whitespace-nowrap',
+                            row.put ? 'cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-700/50' : '',
+                            row.put?.inTheMoney
+                              ? 'bg-blue-50/70 dark:bg-slate-800/80'
+                              : 'bg-white dark:bg-slate-900/40',
+                            getCellColorClass(col.key, 'PUT', row.put)
+                          ]"
+                        >
+                          {{ formatCellValue(col.key, row.put, row.putGreeks) }}
+                        </td>
+                      </tr>
+                    </template>
+                    <tr v-if="spotPrice != null && visibleSpotDividerIndex === visibleTChainRows.length" class="border-0 h-[22px]">
+                      <td :colspan="putDisplayColumns.length" class="p-0 relative h-[22px] bg-transparent">
+                        <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-slate-400/70 dark:bg-slate-500/80"></div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div
+              v-if="!showAllStrikes && tChainRows.length > visibleTChainRows.length"
+              class="py-2 text-center border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50"
             >
-              展开全部 {{ tChainRows.length }} 档行权价（当前展示现价附近 {{ visibleTChainRows.length }} 档）
-            </button>
+              <button
+                type="button"
+                @click="showAllStrikes = true"
+                class="px-3 py-1 rounded-lg text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer transition"
+              >
+                展开全部 {{ tChainRows.length }} 档行权价（当前展示现价附近 {{ visibleTChainRows.length }} 档）
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1107,15 +1201,47 @@
           </p>
         </div>
 
-        <!-- 主体灵活自适应网格：宽屏左图右腿充分利用水平空间，窄屏自动纵向堆叠 -->
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
-        <!-- 2. 核心盈亏看板 + 到期盈亏曲线（宽屏占 7 列） -->
+        <!-- 主体灵活自适应网格：中大屏左图右腿等高拉伸，窄屏自动纵向堆叠 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <!-- 2. 核心盈亏看板 + 到期盈亏曲线（中大屏占 7 列，弹性撑满高度） -->
         <div
           v-if="multiLegResult"
-          class="xl:col-span-7 rounded-xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 divide-y divide-slate-200/70 dark:divide-slate-800 min-w-0"
+          class="lg:col-span-7 flex flex-col rounded-xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 divide-y divide-slate-200/70 dark:divide-slate-800 min-w-0"
         >
-          <!-- 顶部关键指标条 -->
-          <div class="px-3.5 py-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 font-mono-num">
+          <!-- 顶部关键指标条（核心盈亏 -> 概率 -> 资金效率，字段高度统一对齐） -->
+          <div class="px-3.5 py-2.5 grid grid-cols-3 sm:grid-cols-6 gap-x-3 gap-y-2 font-mono-num shrink-0">
+            <div>
+              <div class="text-[10.5px] text-slate-400 font-sans">最大盈利</div>
+              <div class="text-sm font-bold mt-0.5" :style="{ color: upColor }">
+                {{ multiLegResult.maxProfit != null ? `+$${multiLegResult.maxProfit.toFixed(0)}` : '无限' }}
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">
+                {{ multiLegResult.netDebit >= 0 ? `净支 -$${multiLegResult.netDebit.toFixed(0)}` : `净收 +$${Math.abs(multiLegResult.netDebit).toFixed(0)}` }}
+              </div>
+            </div>
+            <div>
+              <div class="text-[10.5px] text-slate-400 font-sans">最大亏损</div>
+              <div class="text-sm font-bold mt-0.5" :style="{ color: downColor }">
+                {{ multiLegResult.maxLoss != null ? `-$${Math.abs(multiLegResult.maxLoss).toFixed(0)}` : '无限' }}
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">
+                {{ multiLegResult.riskRewardRatio != null ? `盈亏比 ${multiLegResult.riskRewardRatio.toFixed(2)}` : `剩余 ${currentDteDays} 天` }}
+              </div>
+            </div>
+            <div>
+              <div class="text-[10.5px] text-slate-400 font-sans">盈亏平衡</div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5 truncate" :title="multiLegResult.breakevens.map(b => `$${b.toFixed(1)}`).join(' / ')">
+                {{ multiLegResult.breakevens.length ? multiLegResult.breakevens.map(b => `$${b.toFixed(1)}`).join(' / ') : '-' }}
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">到期平衡点</div>
+            </div>
+            <div>
+              <div class="text-[10.5px] text-slate-400 font-sans">盈利概率</div>
+              <div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                {{ multiLegResult.popPct != null ? `${multiLegResult.popPct.toFixed(1)}%` : '-' }}
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">理论胜率</div>
+            </div>
             <div>
               <div class="text-[10.5px] text-slate-400 font-sans">
                 资金占用{{ strategyCapitalStats?.isEstimated ? ' · 估算' : '' }}
@@ -1123,9 +1249,7 @@
               <div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
                 {{ strategyCapitalStats ? `$${strategyCapitalStats.capital.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '-' }}
               </div>
-              <div class="text-[10px] text-slate-400 mt-0.5">
-                {{ multiLegResult.netDebit >= 0 ? `净支 -$${multiLegResult.netDebit.toFixed(0)}` : `净收 +$${Math.abs(multiLegResult.netDebit).toFixed(0)}` }}
-              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">保证金/本金</div>
             </div>
             <div>
               <div class="text-[10.5px] text-slate-400 font-sans">资金收益率</div>
@@ -1140,37 +1264,39 @@
                 {{ strategyCapitalStats?.annualizedRocPct != null ? `年化 ${strategyCapitalStats.annualizedRocPct.toFixed(1)}%` : `剩余 ${currentDteDays} 天` }}
               </div>
             </div>
-            <div>
-              <div class="text-[10.5px] text-slate-400 font-sans">最大盈利</div>
-              <div class="text-sm font-bold mt-0.5" :style="{ color: upColor }">
-                {{ multiLegResult.maxProfit != null ? `+$${multiLegResult.maxProfit.toFixed(0)}` : '无限' }}
-              </div>
-            </div>
-            <div>
-              <div class="text-[10.5px] text-slate-400 font-sans">最大亏损</div>
-              <div class="text-sm font-bold mt-0.5" :style="{ color: downColor }">
-                {{ multiLegResult.maxLoss != null ? `-$${Math.abs(multiLegResult.maxLoss).toFixed(0)}` : '无限' }}
-              </div>
-            </div>
-            <div>
-              <div class="text-[10.5px] text-slate-400 font-sans">盈亏平衡</div>
-              <div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5 truncate" :title="multiLegResult.breakevens.map(b => `$${b.toFixed(1)}`).join(' / ')">
-                {{ multiLegResult.breakevens.length ? multiLegResult.breakevens.map(b => `$${b.toFixed(1)}`).join(' / ') : '-' }}
-              </div>
-            </div>
-            <div>
-              <div class="text-[10.5px] text-slate-400 font-sans">盈利概率</div>
-              <div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
-                {{ multiLegResult.popPct != null ? `${multiLegResult.popPct.toFixed(1)}%` : '-' }}
-              </div>
-            </div>
           </div>
 
-          <!-- 盈亏曲线主体 -->
-          <div class="px-3.5 py-2.5 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                {{ payoffChartMode === 'roc' ? '资金占用收益率曲线' : '到期收益曲线' }}
+          <!-- 盈亏曲线主体（弹性占满卡片剩余高度） -->
+          <div class="px-3.5 py-2.5 flex-1 flex flex-col gap-1.5 min-h-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {{ payoffChartMode === 'roc' ? '资金占用收益率曲线' : '到期收益曲线' }}
+                </div>
+                <div
+                  v-if="hoveredPayoffInfo"
+                  class="flex flex-wrap items-center gap-x-2 text-[10.5px] font-mono-num text-slate-500 dark:text-slate-400"
+                >
+                  <span>股价 <b class="text-slate-800 dark:text-slate-100">${{ hoveredPayoffInfo.price.toFixed(2) }}</b></span>
+                  <span>
+                    到期
+                    <b :style="{ color: hoveredPayoffInfo.expiryPnl >= 0 ? upColor : downColor }">
+                      {{ hoveredPayoffInfo.expiryPnl >= 0 ? '+' : '-' }}${{ Math.abs(hoveredPayoffInfo.expiryPnl).toFixed(0) }}
+                    </b>
+                  </span>
+                  <span>
+                    理论
+                    <b :style="{ color: hoveredPayoffInfo.t0Pnl >= 0 ? upColor : downColor }">
+                      {{ hoveredPayoffInfo.t0Pnl >= 0 ? '+' : '-' }}${{ Math.abs(hoveredPayoffInfo.t0Pnl).toFixed(0) }}
+                    </b>
+                  </span>
+                  <span v-if="hoveredPayoffInfo.rocPct != null">
+                    收益
+                    <b :style="{ color: hoveredPayoffInfo.rocPct >= 0 ? upColor : downColor }">
+                      {{ hoveredPayoffInfo.rocPct >= 0 ? '+' : '' }}{{ hoveredPayoffInfo.rocPct.toFixed(1) }}%
+                    </b>
+                  </span>
+                </div>
               </div>
               <div class="inline-flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-md text-[11px] font-medium">
                 <button
@@ -1197,8 +1323,8 @@
                 </button>
               </div>
             </div>
-            <div class="w-full">
-              <div ref="multiLegChartEl" class="w-full h-56 sm:h-64"></div>
+            <div class="w-full flex-1 flex min-h-[220px] sm:min-h-[260px]">
+              <div ref="multiLegChartEl" class="w-full flex-1 min-h-[220px] sm:min-h-[260px]"></div>
             </div>
           </div>
 
@@ -1228,41 +1354,47 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-3">
-              <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
-                <label class="flex items-center gap-2 min-w-0">
-                  <span class="text-slate-400 shrink-0">天数</span>
+            <div class="flex items-center gap-2.5">
+              <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 min-w-0">
+                <label class="grid grid-cols-[2.25rem_minmax(0,1fr)_3.25rem] items-center gap-2 h-6 min-w-0">
+                  <span class="text-slate-400">天数</span>
                   <input
                     v-model.number="simDaysElapsed"
                     type="range"
                     :min="0"
                     :max="Math.max(1, currentDteDays)"
                     step="1"
-                    class="flex-1 min-w-0 accent-blue-600 cursor-pointer"
+                    class="w-full h-1.5 m-0 accent-blue-600 cursor-pointer"
                   />
-                  <span class="font-mono-num text-slate-700 dark:text-slate-200 w-10 text-right shrink-0">+{{ simDaysElapsed }}天</span>
+                  <span class="font-mono-num text-slate-700 dark:text-slate-200 text-right tabular-nums">+{{ simDaysElapsed }}天</span>
                 </label>
 
-                <label class="flex items-center gap-2 min-w-0">
-                  <span class="text-slate-400 shrink-0">IV</span>
+                <label class="grid grid-cols-[2.25rem_minmax(0,1fr)_3.25rem] items-center gap-2 h-6 min-w-0">
+                  <span class="text-slate-400">IV</span>
                   <input
                     v-model.number="simIvShiftPct"
                     type="range"
                     min="-30"
                     max="30"
                     step="1"
-                    class="flex-1 min-w-0 accent-blue-600 cursor-pointer"
+                    class="w-full h-1.5 m-0 accent-blue-600 cursor-pointer"
                   />
-                  <span class="font-mono-num text-slate-700 dark:text-slate-200 w-10 text-right shrink-0">
+                  <span class="font-mono-num text-slate-700 dark:text-slate-200 text-right tabular-nums">
                     {{ simIvShiftPct > 0 ? '+' : '' }}{{ simIvShiftPct }}%
                   </span>
                 </label>
               </div>
 
               <button
-                v-if="simDaysElapsed !== 0 || simIvShiftPct !== 0"
+                type="button"
+                :disabled="simDaysElapsed === 0 && simIvShiftPct === 0"
                 @click="simDaysElapsed = 0; simIvShiftPct = 0"
-                class="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer shrink-0"
+                :class="[
+                  'w-8 text-right shrink-0 transition',
+                  simDaysElapsed !== 0 || simIvShiftPct !== 0
+                    ? 'text-blue-600 dark:text-blue-400 hover:underline cursor-pointer'
+                    : 'text-transparent pointer-events-none select-none'
+                ]"
               >
                 重置
               </button>
@@ -1270,8 +1402,8 @@
           </div>
         </div>
 
-        <!-- 右栏：策略腿明细 + 策略展期（宽屏占 5 列；无曲线时占满 12 列） -->
-        <div :class="[multiLegResult ? 'xl:col-span-5' : 'xl:col-span-12', 'space-y-3 min-w-0']">
+        <!-- 右栏：策略腿明细 + 策略展期（中大屏占 5 列；无曲线时占满 12 列） -->
+        <div :class="[multiLegResult ? 'lg:col-span-5' : 'lg:col-span-12', 'flex flex-col gap-3 min-w-0']">
         <!-- 3. 策略腿明细（扁平分隔线列表，零嵌套卡片） -->
         <div class="rounded-xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80">
           <div class="px-3.5 py-2 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
@@ -1528,10 +1660,10 @@
         </div>
         </div>
 
-        <!-- 5. 卖方候选合约表（宽屏横跨整行 12 列，仅选中现金看跌 / 备兑看涨时显示） -->
+        <!-- 5. 卖方候选合约表（中大屏横跨整行 12 列，仅选中现金看跌 / 备兑看涨时显示） -->
         <div
           v-if="isWheelPresetActive"
-          class="xl:col-span-12 rounded-xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 overflow-hidden"
+          class="lg:col-span-12 rounded-xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 overflow-hidden"
         >
           <div class="px-3.5 py-2 border-b border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-2.5">
@@ -1583,19 +1715,19 @@
           <div v-if="wheelCandidates.length === 0" class="py-6 text-center text-xs text-slate-400">
             当前筛选条件下无匹配合约
           </div>
-          <div v-else v-drag-scroll class="max-h-56 overflow-y-auto table-scroll-x">
-            <table class="w-full min-w-[520px] text-[11px] font-mono-num text-right border-collapse">
-              <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900 text-slate-400 border-b border-slate-200 dark:border-slate-800 font-sans">
+          <div v-else v-drag-scroll class="max-h-72 lg:max-h-80 overflow-y-auto table-scroll-x">
+            <table class="w-full min-w-[640px] text-[11px] font-mono-num text-right border-collapse">
+              <thead class="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 text-slate-400 border-b border-slate-200 dark:border-slate-800 font-sans">
                 <tr>
-                  <th class="px-3 py-1.5 text-left font-medium">行权价</th>
-                  <th class="px-2 py-1.5 font-medium">Delta</th>
-                  <th class="px-2 py-1.5 font-medium">权利金</th>
-                  <th class="px-2 py-1.5 font-medium">年化收益</th>
-                  <th class="px-2 py-1.5 font-medium">安全边际</th>
-                  <th class="px-2 py-1.5 font-medium">盈亏平衡</th>
-                  <th class="px-2 py-1.5 font-medium">胜率</th>
-                  <th class="hidden sm:table-cell px-2 py-1.5 font-medium">价差率</th>
-                  <th class="hidden md:table-cell px-3 py-1.5 font-medium">IV</th>
+                  <th class="sticky left-0 z-30 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-left font-medium whitespace-nowrap">行权价</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">权利金</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">年化收益</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">胜率</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">安全边际</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">盈亏平衡</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">Delta</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">IV</th>
+                  <th class="px-3 py-2 font-medium whitespace-nowrap">价差率</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -1604,13 +1736,20 @@
                   :key="row.contract.strike"
                   @click="pickWheelCandidateIntoStrategy(row)"
                   :class="[
-                    'cursor-pointer transition',
+                    'group cursor-pointer transition',
                     selectedWheelRow?.contract.strike === row.contract.strike
                       ? 'bg-blue-50/70 dark:bg-blue-950/35'
                       : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                   ]"
                 >
-                  <td class="px-3 py-1.5 text-left whitespace-nowrap">
+                  <td
+                    :class="[
+                      'sticky left-0 z-10 px-3 py-2 text-left whitespace-nowrap',
+                      selectedWheelRow?.contract.strike === row.contract.strike
+                        ? 'bg-blue-50 dark:bg-slate-800'
+                        : 'bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800'
+                    ]"
+                  >
                     <span class="font-bold text-slate-900 dark:text-white">${{ formatStrike(row.contract.strike) }}</span>
                     <span
                       v-if="row.isBestMatch"
@@ -1619,24 +1758,24 @@
                       推荐
                     </span>
                   </td>
-                  <td class="px-2 py-1.5 text-slate-700 dark:text-slate-200">{{ row.absDelta.toFixed(2) }}</td>
-                  <td class="px-2 py-1.5 font-semibold text-slate-900 dark:text-white">${{ row.premium.toFixed(2) }}</td>
-                  <td class="px-2 py-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                  <td class="px-2.5 py-2 font-semibold text-slate-900 dark:text-white whitespace-nowrap">${{ row.premium.toFixed(2) }}</td>
+                  <td class="px-2.5 py-2 font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                     {{ row.annualizedYield != null ? `${row.annualizedYield.toFixed(1)}%` : '-' }}
                   </td>
-                  <td class="px-2 py-1.5 text-slate-600 dark:text-slate-300">{{ row.cushionPct.toFixed(1) }}%</td>
-                  <td class="px-2 py-1.5 text-slate-600 dark:text-slate-300">${{ row.breakeven.toFixed(2) }}</td>
-                  <td class="px-2 py-1.5 text-slate-700 dark:text-slate-200">{{ row.popPct.toFixed(1) }}%</td>
+                  <td class="px-2.5 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ row.popPct.toFixed(1) }}%</td>
+                  <td class="px-2.5 py-2 text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ row.cushionPct.toFixed(1) }}%</td>
+                  <td class="px-2.5 py-2 text-slate-600 dark:text-slate-300 whitespace-nowrap">${{ row.breakeven.toFixed(2) }}</td>
+                  <td class="px-2.5 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ row.absDelta.toFixed(2) }}</td>
+                  <td class="px-2.5 py-2 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {{ row.contract.impliedVolatility != null ? `${(row.contract.impliedVolatility * 100).toFixed(1)}%` : '-' }}
+                  </td>
                   <td
                     :class="[
-                      'hidden sm:table-cell px-2 py-1.5',
+                      'px-3 py-2 whitespace-nowrap',
                       (row.spreadPct ?? 0) > 10 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'
                     ]"
                   >
                     {{ row.spreadPct != null ? `${row.spreadPct.toFixed(1)}%` : '-' }}
-                  </td>
-                  <td class="hidden md:table-cell px-3 py-1.5 text-slate-500 dark:text-slate-400">
-                    {{ row.contract.impliedVolatility != null ? `${(row.contract.impliedVolatility * 100).toFixed(1)}%` : '-' }}
                   </td>
                 </tr>
               </tbody>
@@ -1646,6 +1785,47 @@
         </div>
       </div>
     </template>
+
+    <!-- T 型期权链长按快捷加腿菜单 -->
+    <Teleport to="body">
+      <div
+        v-if="chainQuickMenu"
+        class="fixed inset-0 z-[220]"
+        @click="chainQuickMenu = null"
+        @contextmenu.prevent="chainQuickMenu = null"
+      >
+        <div
+          @click.stop
+          :style="{ left: chainQuickMenu.x + 'px', top: chainQuickMenu.y + 'px' }"
+          class="fixed w-44 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 text-xs space-y-1"
+        >
+          <div class="px-2 py-1 text-[10.5px] font-mono font-semibold text-slate-400 border-b border-slate-100 dark:border-slate-700/70 truncate">
+            {{ chainQuickMenu.contract.side === 'CALL' ? 'Call' : 'Put' }} ${{ formatStrike(chainQuickMenu.contract.strike) }}
+          </div>
+          <button
+            type="button"
+            @click="addLegFromContract(chainQuickMenu.contract, true); chainQuickMenu = null"
+            class="w-full text-left px-2.5 py-1.5 rounded-lg font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer transition"
+          >
+            买入开仓加入策略
+          </button>
+          <button
+            type="button"
+            @click="addLegFromContract(chainQuickMenu.contract, false); chainQuickMenu = null"
+            class="w-full text-left px-2.5 py-1.5 rounded-lg font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer transition"
+          >
+            卖出开仓加入策略
+          </button>
+          <button
+            type="button"
+            @click="openContractDetail(chainQuickMenu.contract); chainQuickMenu = null"
+            class="w-full text-left px-2.5 py-1.5 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 cursor-pointer transition"
+          >
+            查看合约详情
+          </button>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -1796,6 +1976,16 @@ const putDisplayColumns = computed(() =>
 );
 // Call 侧：与 Put 镜像对称（靠行权价依次为 买盘、卖盘、最新价...，因此从左到右反序）
 const callDisplayColumns = computed(() => [...putDisplayColumns.value].reverse());
+
+function getTChainColWidth(key: ColKey): number {
+  if (key === 'leverage' || key === 'sellerYield' || key === 'pot' || key === 'premiumPct' || key === 'spreadPct') {
+    return 74;
+  }
+  if (key === 'volume' || key === 'oi' || key === 'price') {
+    return 68;
+  }
+  return 64;
+}
 
 // 单边模式列顺序：最新价、买盘、卖盘、成交量、未平仓、IV、Greeks、衍生指标
 const singleSideColumns = computed(() => {
@@ -2051,10 +2241,25 @@ const visibleSingleSpotDividerIndex = computed(() => {
   return idx === -1 ? visibleSingleSideRows.value.length : idx;
 });
 
-// 自动滚动到现价分割线居中（T 型报价同步将中间行权价中轴线水平居中）
+// 自动滚动到现价分割线居中（T 型报价同步将 Call/Put 贴近中间行权价的列置于可视区）
 const chainScrollRef = ref<HTMLElement | null>(null);
 const spotDividerRef = ref<HTMLElement | HTMLElement[] | null>(null);
-const strikeHeaderRef = ref<HTMLElement | null>(null);
+const callHeadRef = ref<HTMLElement | null>(null);
+const putHeadRef = ref<HTMLElement | null>(null);
+const callBodyRef = ref<HTMLElement | null>(null);
+const putBodyRef = ref<HTMLElement | null>(null);
+
+function syncCallScroll() {
+  if (callHeadRef.value && callBodyRef.value) {
+    callHeadRef.value.scrollLeft = callBodyRef.value.scrollLeft;
+  }
+}
+
+function syncPutScroll() {
+  if (putHeadRef.value && putBodyRef.value) {
+    putHeadRef.value.scrollLeft = putBodyRef.value.scrollLeft;
+  }
+}
 
 function scrollToSpot(smooth = false) {
   const applyScroll = () => {
@@ -2071,15 +2276,19 @@ function scrollToSpot(smooth = false) {
       scrollOpts.top = Math.max(0, targetTop - container.clientHeight / 2 + target.clientHeight / 2);
     }
 
-    if (sideFilter.value === 'ALL' && container.scrollWidth > container.clientWidth) {
-      const strikeEl = strikeHeaderRef.value;
-      scrollOpts.left = strikeEl
-        ? Math.max(0, strikeEl.offsetLeft + strikeEl.offsetWidth / 2 - container.clientWidth / 2)
-        : Math.max(0, (container.scrollWidth - container.clientWidth) / 2);
+    if (scrollOpts.top !== undefined) {
+      container.scrollTo(scrollOpts);
     }
 
-    if (scrollOpts.top !== undefined || scrollOpts.left !== undefined) {
-      container.scrollTo(scrollOpts);
+    if (sideFilter.value === 'ALL') {
+      if (callBodyRef.value) {
+        callBodyRef.value.scrollLeft = Math.max(0, callBodyRef.value.scrollWidth - callBodyRef.value.clientWidth);
+        syncCallScroll();
+      }
+      if (putBodyRef.value) {
+        putBodyRef.value.scrollLeft = 0;
+        syncPutScroll();
+      }
     }
   };
 
@@ -3039,8 +3248,76 @@ const activeStrategyPreset = ref<PresetId | null>(null);
 const strategyLegs = ref<StrategyLegInput[]>([]);
 const strategyStockLeg = ref<{ shares: number; entryPrice: number } | null>(null);
 const multiLegChartEl = ref<HTMLElement | null>(null);
-const { setOption: setMultiLegOption } = useECharts(multiLegChartEl);
+const hoveredPayoffIdx = ref<number | null>(null);
+const { setOption: setMultiLegOption } = useECharts(
+  multiLegChartEl,
+  undefined,
+  undefined,
+  (idx) => {
+    hoveredPayoffIdx.value = idx;
+  }
+);
 let legUid = 1;
+
+const hoveredPayoffInfo = computed(() => {
+  const idx = hoveredPayoffIdx.value;
+  const res = multiLegResult.value;
+  if (idx == null || !res || idx < 0 || idx >= res.prices.length) return null;
+  const expiryPnl = res.expiryPnl[idx] ?? 0;
+  const cap = strategyCapitalStats.value?.capital ?? 0;
+  return {
+    price: res.prices[idx],
+    expiryPnl,
+    t0Pnl: res.t0Pnl[idx] ?? 0,
+    rocPct: cap > 0 ? (expiryPnl / cap) * 100 : null
+  };
+});
+
+// T 型期权链长按快捷下单菜单
+const chainQuickMenu = ref<{ contract: OptionContractItem; x: number; y: number } | null>(null);
+let chainPressTimer: ReturnType<typeof setTimeout> | null = null;
+let chainPressStart = { x: 0, y: 0 };
+let suppressNextChainClick = false;
+
+function onChainCellPointerDown(contract: OptionContractItem, e: PointerEvent) {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  chainPressStart = { x: e.clientX, y: e.clientY };
+  if (chainPressTimer) clearTimeout(chainPressTimer);
+  chainPressTimer = setTimeout(() => {
+    suppressNextChainClick = true;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+    chainQuickMenu.value = {
+      contract,
+      x: Math.min(vw - 168, Math.max(8, e.clientX - 72)),
+      y: Math.min(vh - 130, Math.max(8, e.clientY - 24))
+    };
+  }, 350);
+}
+
+function onChainCellPointerMove(e: PointerEvent) {
+  if (!chainPressTimer) return;
+  if (Math.abs(e.clientX - chainPressStart.x) > 8 || Math.abs(e.clientY - chainPressStart.y) > 8) {
+    clearTimeout(chainPressTimer);
+    chainPressTimer = null;
+  }
+}
+
+function onChainCellPointerUp() {
+  if (chainPressTimer) {
+    clearTimeout(chainPressTimer);
+    chainPressTimer = null;
+  }
+}
+
+function handleChainCellClick(contract: OptionContractItem) {
+  if (suppressNextChainClick) {
+    suppressNextChainClick = false;
+    return;
+  }
+  chainQuickMenu.value = null;
+  openContractDetail(contract);
+}
 
 const allStrategyPresets: StrategyPresetMeta[] = strategyPresetGroups.flatMap((g) => g.items);
 

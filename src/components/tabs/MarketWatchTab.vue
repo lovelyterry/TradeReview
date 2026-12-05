@@ -243,12 +243,42 @@
           @touchend="onRowTouchEnd"
           @touchcancel="onRowTouchCancel"
           :class="[
-            'relative px-2.5 sm:px-3 py-2.5 lg:py-2 grid grid-cols-[minmax(0,1.8fr)_minmax(38px,0.55fr)_minmax(0,0.85fr)_minmax(54px,0.75fr)] items-center gap-1.5 sm:gap-1.5 cursor-pointer group border-l-2 select-none',
+            'relative px-2.5 sm:px-3 py-2.5 lg:py-2 grid grid-cols-[minmax(0,1.8fr)_minmax(38px,0.55fr)_minmax(0,0.85fr)_minmax(54px,0.75fr)] items-center gap-1.5 sm:gap-1.5 cursor-pointer group border-l-2 select-none transition-transform duration-150',
             activeSymbol === sym
               ? 'bg-blue-50 dark:bg-slate-700 border-l-blue-500'
               : 'bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/40 border-l-transparent'
           ]"
         >
+            <!-- 移动端左滑快捷操作条（置顶 / 移出） -->
+            <div
+              v-if="swipedWatchlistSym === sym"
+              @click.stop
+              @touchstart.stop
+              class="lg:hidden absolute inset-y-0 right-0 z-30 flex items-stretch shadow-lg"
+            >
+              <button
+                type="button"
+                @click.stop="togglePinFromSwipe(sym)"
+                class="px-3 bg-amber-500 text-white text-[11px] font-semibold flex items-center cursor-pointer"
+              >
+                {{ isPinnedInWatchlist(sym) ? '取消顶' : '置顶' }}
+              </button>
+              <button
+                v-if="watchlistGroup !== 'holding' && isInWatchlist(sym)"
+                type="button"
+                @click.stop="removeFromSwipe(sym)"
+                class="px-3 bg-rose-500 text-white text-[11px] font-semibold flex items-center cursor-pointer"
+              >
+                移出
+              </button>
+              <button
+                type="button"
+                @click.stop="swipedWatchlistSym = null"
+                class="px-2 bg-slate-600 text-white text-[11px] flex items-center cursor-pointer"
+              >
+                &times;
+              </button>
+            </div>
             <!-- 桌面端悬停快速删除按钮（持仓分组视图不显示） -->
             <button
               v-if="watchlistGroup !== 'holding' && isInWatchlist(sym)"
@@ -431,6 +461,30 @@
           </div>
 
           <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <!-- 上一只 / 下一只快速切股（支持 ↑ ↓ 快捷键） -->
+            <div
+              v-if="displayedWatchlist.length > 1"
+              class="inline-flex items-center rounded-md bg-slate-200/70 dark:bg-slate-700/80 overflow-hidden shrink-0"
+            >
+              <button
+                type="button"
+                @click="switchAdjacentSymbol(-1)"
+                class="px-1.5 py-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-300/70 dark:hover:bg-slate-600 cursor-pointer transition"
+                title="上一只自选股 (↑)"
+              >
+                &lsaquo;
+              </button>
+              <span class="w-px h-3.5 bg-slate-300/80 dark:bg-slate-600"></span>
+              <button
+                type="button"
+                @click="switchAdjacentSymbol(1)"
+                class="px-1.5 py-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-300/70 dark:hover:bg-slate-600 cursor-pointer transition"
+                title="下一只自选股 (↓)"
+              >
+                &rsaquo;
+              </button>
+            </div>
+
             <!-- 富途风格一体化自选 & 分类入口 -->
             <div ref="detailCatBoxRef" class="relative shrink-0">
               <button
@@ -538,10 +592,8 @@
           <div v-if="activeQuote" class="w-full xl:w-auto flex items-baseline gap-1.5 sm:gap-2 font-mono-num shrink-0 flex-wrap">
               <span v-if="isStreaming" class="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25 self-center" title="WebSocket 实时流推送中"></span>
               <span
-                :class="[
-                  'text-xl sm:text-[26px] font-extrabold leading-none',
-                  (activeQuote.changePercent ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                ]"
+                class="text-xl sm:text-[26px] font-extrabold leading-none"
+                :style="{ color: (activeQuote.changePercent ?? 0) >= 0 ? trendPalette.upHex : trendPalette.downHex }"
               >
                 {{ formatMarketPrice(activeQuote.price, activeQuote.currency) }}
               </span>
@@ -550,21 +602,18 @@
               </span>
               <span
                 v-if="activePriceDiff != null"
-                :class="[
-                  'text-xs font-bold',
-                  activePriceDiff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                ]"
+                class="text-xs font-bold"
+                :style="{ color: activePriceDiff >= 0 ? trendPalette.upHex : trendPalette.downHex }"
               >
                 {{ activePriceDiff >= 0 ? '+' : '-' }}{{ formatMarketPrice(Math.abs(activePriceDiff), activeQuote.currency) }}
               </span>
               <span
                 v-if="activeQuote.changePercent != null"
-                :class="[
-                  'text-xs font-bold px-2 py-0.5 rounded',
-                  activeQuote.changePercent >= 0
-                    ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
-                    : 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
-                ]"
+                class="text-xs font-bold px-2 py-0.5 rounded"
+                :style="{
+                  color: activeQuote.changePercent >= 0 ? trendPalette.upHex : trendPalette.downHex,
+                  backgroundColor: hexToRgba(activeQuote.changePercent >= 0 ? trendPalette.upHex : trendPalette.downHex, 0.12)
+                }"
                 :title="chartScaleMode === 'log' ? '当前为对数涨跌幅 ln(现价/昨收)' : '当前为简单涨跌幅'"
               >
                 {{ calcDisplayChangePct(activeQuote.changePercent)! >= 0 ? '+' : '' }}{{ calcDisplayChangePct(activeQuote.changePercent)!.toFixed(2) }}%
@@ -580,7 +629,10 @@
                 class="flex items-center justify-between gap-1.5 min-w-0"
               >
                 <span class="text-slate-400 font-sans shrink-0">{{ item.label }}</span>
-                <span :class="['font-semibold truncate', item.cls || 'text-slate-700 dark:text-slate-200']">{{ item.value }}</span>
+                <span
+                  :class="['font-semibold truncate', item.cls || 'text-slate-700 dark:text-slate-200']"
+                  :style="item.color ? { color: item.color } : undefined"
+                >{{ item.value }}</span>
               </div>
             </div>
             <button
@@ -657,13 +709,43 @@
                   {{ r.label }}
                 </button>
               </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  v-if="isIntradayRange && chartRange !== '5d'"
+                  type="button"
+                  @click="showPrePost = !showPrePost"
+                  :class="[
+                    'px-1.5 py-0.5 rounded text-[10px] font-semibold transition cursor-pointer shrink-0 border',
+                    showPrePost
+                      ? 'bg-purple-500/12 border-purple-300/70 dark:border-purple-700/70 text-purple-600 dark:text-purple-400'
+                      : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
+                  ]"
+                  title="切换是否包含盘前盘后数据"
+                >
+                  盘前盘后
+                </button>
+                <button
+                  v-if="!isIntradayRange && activeSymbolTradeCount > 0"
+                  type="button"
+                  @click="showTradeMarks = !showTradeMarks"
+                  :class="[
+                    'px-1.5 py-0.5 rounded text-[10px] font-semibold transition cursor-pointer shrink-0 border',
+                    showTradeMarks
+                      ? 'bg-blue-500/12 border-blue-300/70 dark:border-blue-700/70 text-blue-600 dark:text-blue-400'
+                      : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
+                  ]"
+                  title="在 K 线上叠加我的历史买卖点 (B/S)"
+                >
+                  B/S ({{ activeSymbolTradeCount }})
+                </button>
+              </div>
             </div>
             <div class="w-full flex flex-wrap items-center justify-between gap-1 min-w-0">
               <!-- 技术指标组：主图、副图与盘前盘后同一行展示，空间不足时一起换行 -->
               <div class="w-full flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
                 <!-- 主图叠加指标 -->
                 <div
-                  v-if="chartRange !== '1d'"
+                  v-if="chartRange !== '1d' && chartRange !== '5d'"
                   class="flex-1 basis-[280px] flex items-center gap-1.5 min-w-0 max-w-full"
                   title="主图叠加指标"
                 >
@@ -729,16 +811,36 @@
                     : 'flex-1 min-h-[clamp(290px,45dvh,410px)] sm:min-h-[clamp(240px,40dvh,380px)] flex flex-col')"
               :style="isChartFullscreen ? { paddingTop: 'max(12px, env(safe-area-inset-top, 0px), var(--safe-area-top, 0px))', paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px), var(--safe-area-bottom, 0px))' } : undefined"
             >
-              <div v-if="isChartFullscreen" class="flex items-center justify-between gap-3 mb-2 pb-2 border-b border-slate-200 dark:border-slate-700 shrink-0">
+              <div v-if="isChartFullscreen" class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-200 dark:border-slate-700 shrink-0">
                 <div class="flex items-center gap-3 font-mono text-sm min-w-0">
                   <span class="font-bold text-slate-900 dark:text-white">{{ activeSymbol }}</span>
                   <span v-if="activeQuote" class="font-bold text-slate-800 dark:text-slate-200">{{ formatMarketPrice(activeQuote.price, activeQuote.currency, true) }}</span>
                   <span
                     v-if="activeQuote?.changePercent != null"
-                    :class="['text-xs px-1.5 py-0.5 rounded font-semibold', activeQuote.changePercent >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400']"
+                    class="text-xs px-1.5 py-0.5 rounded font-semibold"
+                    :style="{
+                      color: activeQuote.changePercent >= 0 ? trendPalette.upHex : trendPalette.downHex,
+                      backgroundColor: hexToRgba(activeQuote.changePercent >= 0 ? trendPalette.upHex : trendPalette.downHex, 0.12)
+                    }"
                   >
                     {{ activeQuote.changePercent >= 0 ? '+' : '' }}{{ calcDisplayChangePct(activeQuote.changePercent)?.toFixed(2) ?? '0.00' }}%
                   </span>
+                </div>
+                <div class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                  <button
+                    v-for="r in chartRanges"
+                    :key="'fs-' + r.value"
+                    type="button"
+                    @click="chartRange = r.value"
+                    :class="[
+                      'px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap cursor-pointer transition',
+                      chartRange === r.value
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ]"
+                  >
+                    {{ r.label }}
+                  </button>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button
@@ -756,7 +858,42 @@
               <div v-else-if="chartError" :class="['w-full flex-1 flex items-center justify-center text-xs text-rose-500', subIndicator !== 'none' && subIndicator !== 'vol' ? 'min-h-[clamp(340px,52dvh,460px)] sm:min-h-[clamp(280px,44dvh,420px)]' : 'min-h-[clamp(290px,45dvh,410px)] sm:min-h-[clamp(240px,40dvh,380px)]']">
                 {{ chartError }}
               </div>
-              <div v-else ref="marketChartEl" :class="['w-full flex-1', subIndicator !== 'none' && subIndicator !== 'vol' ? 'min-h-[clamp(340px,52dvh,460px)] sm:min-h-[clamp(280px,44dvh,420px)]' : 'min-h-[clamp(290px,45dvh,410px)] sm:min-h-[clamp(240px,40dvh,380px)]']"></div>
+              <template v-else>
+                <div
+                  v-if="activeHudCandle"
+                  class="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-0.5 px-1 pb-1 text-[10.5px] font-mono-num text-slate-500 dark:text-slate-400 shrink-0"
+                >
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                    <span class="font-semibold text-slate-600 dark:text-slate-300">{{ activeHudCandle.date }}</span>
+                    <span>开 <b class="text-slate-800 dark:text-slate-100">{{ formatMarketPrice(activeHudCandle.open, activeQuote?.currency) }}</b></span>
+                    <span>高 <b :style="{ color: trendPalette.upHex }">{{ formatMarketPrice(activeHudCandle.high, activeQuote?.currency) }}</b></span>
+                    <span>低 <b :style="{ color: trendPalette.downHex }">{{ formatMarketPrice(activeHudCandle.low, activeQuote?.currency) }}</b></span>
+                    <span>收 <b :style="{ color: activeHudCandle.close >= activeHudCandle.open ? trendPalette.upHex : trendPalette.downHex }">{{ formatMarketPrice(activeHudCandle.close, activeQuote?.currency) }}</b></span>
+                    <span v-if="activeHudCandle.volume != null">量 <b class="text-slate-700 dark:text-slate-200">{{ formatShares(activeHudCandle.volume) }}</b></span>
+                  </div>
+                  <span v-if="isTouchCrosshairActive" class="text-[10px] font-sans text-blue-500 font-semibold">十字查价中</span>
+                </div>
+                <div class="relative flex-1 flex flex-col min-h-0">
+                  <div
+                    ref="marketChartEl"
+                    @dblclick="resetChartZoom"
+                    @touchstart.passive="onChartTouchStart"
+                    @touchmove="onChartTouchMove"
+                    @touchend="onChartTouchEnd"
+                    @touchcancel="onChartTouchEnd"
+                    :class="['w-full flex-1', subIndicator !== 'none' && subIndicator !== 'vol' ? 'min-h-[clamp(340px,52dvh,460px)] sm:min-h-[clamp(280px,44dvh,420px)]' : 'min-h-[clamp(290px,45dvh,410px)] sm:min-h-[clamp(240px,40dvh,380px)]']"
+                  ></div>
+                  <button
+                    v-if="isChartPannedBack"
+                    type="button"
+                    @click="resetChartZoom"
+                    class="absolute right-3 bottom-4 z-20 px-2.5 py-1 rounded-full bg-slate-800/90 dark:bg-slate-700/90 text-white text-[10.5px] font-semibold shadow-md hover:bg-slate-900 cursor-pointer transition"
+                    title="回到最新 K 线（也可双击图表）"
+                  >
+                    &rarr; 最新
+                  </button>
+                </div>
+              </template>
             </div>
           </Teleport>
 
@@ -1719,6 +1856,9 @@ const {
   stopQuoteStream
 } = useQuotes();
 
+// 自选股分组提前声明，避免 immediate watcher 触发 TDZ
+const watchlistGroup = ref<string>('all');
+
 const holdingSymbolsSet = computed(() =>
   new Set(
     openPositions.value
@@ -1941,6 +2081,7 @@ function onRowTouchStart(sym: string, e: TouchEvent) {
   const t = e.touches[0];
   touchStartX = t.clientX;
   touchStartY = t.clientY;
+  onWatchRowTouchStart(sym, e);
   clearLongPressTimer();
   longPressTimer = setTimeout(() => {
     longPressTimer = null;
@@ -1950,8 +2091,12 @@ function onRowTouchStart(sym: string, e: TouchEvent) {
 }
 
 function onRowTouchMove(e: TouchEvent) {
-  if (e.touches.length !== 1 || !longPressTimer) return;
+  if (e.touches.length !== 1) return;
   const t = e.touches[0];
+  if (watchSwipeStart.sym) {
+    onWatchRowTouchMove(watchSwipeStart.sym, e);
+  }
+  if (!longPressTimer) return;
   if (Math.abs(t.clientX - touchStartX) > 10 || Math.abs(t.clientY - touchStartY) > 10) {
     clearLongPressTimer();
   }
@@ -1959,6 +2104,7 @@ function onRowTouchMove(e: TouchEvent) {
 
 function onRowTouchEnd() {
   clearLongPressTimer();
+  onWatchRowTouchEnd();
 }
 
 function onRowTouchCancel() {
@@ -2131,6 +2277,8 @@ const isWatchlistCollapsed = ref(false);
 const isChartFullscreen = ref(false);
 const isQuoteExpanded = ref(false);
 
+const trendPalette = computed(() => getTrendColors());
+
 const activePrevClose = computed(() => activeQuote.value?.previousClose ?? fundamentals.value?.previousClose ?? null);
 const activePriceDiff = computed(() => {
   if (!activeQuote.value || activePrevClose.value == null) return null;
@@ -2140,8 +2288,9 @@ const activePriceDiff = computed(() => {
 const visibleQuoteSummaryItems = computed(() => {
   const cur = activeQuote.value?.currency;
   const f = fundamentals.value;
-  const c = latestCandle.value;
+  const c = dailySummaryCandle.value ?? latestCandle.value;
   const prev = activePrevClose.value;
+  const { upHex, downHex } = trendPalette.value;
 
   const amplitude =
     c && prev && prev > 0 ? (((c.high - c.low) / prev) * 100).toFixed(2) + '%' : '-';
@@ -2150,10 +2299,10 @@ const visibleQuoteSummaryItems = computed(() => {
       ? ((c.volume / f.sharesOutstanding) * 100).toFixed(2) + '%'
       : '-';
 
-  const base = [
+  const base: { label: string; value: string; cls?: string; color?: string }[] = [
     { label: '今开', value: c ? formatMarketPrice(c.open, cur) : '-' },
-    { label: '最高', value: c ? formatMarketPrice(c.high, cur) : '-', cls: 'text-emerald-600 dark:text-emerald-400' },
-    { label: '最低', value: c ? formatMarketPrice(c.low, cur) : '-', cls: 'text-rose-600 dark:text-rose-400' },
+    { label: '最高', value: c ? formatMarketPrice(c.high, cur) : '-', color: upHex },
+    { label: '最低', value: c ? formatMarketPrice(c.low, cur) : '-', color: downHex },
     { label: '昨收', value: prev != null ? formatMarketPrice(prev, cur) : '-' },
     { label: '市值', value: f ? formatMoney(f.marketCap) : '-' },
     { label: 'PE(TTM)', value: f?.peTrailing != null ? f.peTrailing.toFixed(2) : '-' },
@@ -2191,6 +2340,10 @@ const marketChartEl = ref<HTMLElement | null>(null);
 const actionsList = shallowRef<CorporateActionItem[]>([]);
 const historyMeta = shallowRef<HistoryMeta | null>(null);
 const latestCandle = shallowRef<HistoryCandle | null>(null);
+const hoveredCandle = shallowRef<HistoryCandle | null>(null);
+const activeHudCandle = computed(() => hoveredCandle.value ?? latestCandle.value);
+const dailySummaryCandle = shallowRef<HistoryCandle | null>(null);
+let dailySummarySymbol = '';
 const lastCandles = shallowRef<HistoryCandle[]>([]);
 const spyBenchCandles = shallowRef<HistoryCandle[]>([]);
 const factorRadarEl = ref<HTMLElement | null>(null);
@@ -2266,7 +2419,155 @@ watch(
   },
   { immediate: true }
 );
-const { setOption: setMarketOption } = useECharts(marketChartEl);
+const { setOption: setMarketOption, getChartInstance: getMarketChartInstance } = useECharts(
+  marketChartEl,
+  undefined,
+  undefined,
+  (idx) => {
+    hoveredCandle.value =
+      idx != null && idx >= 0 && idx < lastCandles.value.length ? lastCandles.value[idx] : null;
+  }
+);
+
+const showPrePost = ref(true);
+const showTradeMarks = ref(true);
+const isChartPannedBack = ref(false);
+const isTouchCrosshairActive = ref(false);
+const swipedWatchlistSym = ref<string | null>(null);
+
+let lastDefaultZoomStart = 0;
+function bindDataZoomMonitor() {
+  const inst = getMarketChartInstance();
+  if (!inst) return;
+  inst.off('dataZoom');
+  inst.on('dataZoom', (ev: any) => {
+    const batch = Array.isArray(ev?.batch) ? ev.batch[0] : ev;
+    if (batch && typeof batch.end === 'number') {
+      isChartPannedBack.value = batch.end < 98.5;
+    }
+  });
+}
+
+function resetChartZoom() {
+  const inst = getMarketChartInstance();
+  if (inst) {
+    inst.dispatchAction({
+      type: 'dataZoom',
+      start: lastDefaultZoomStart,
+      end: 100
+    });
+  }
+  isChartPannedBack.value = false;
+}
+
+let chartTouchTimer: ReturnType<typeof setTimeout> | null = null;
+let chartTouchStartPos = { x: 0, y: 0 };
+function dispatchChartCrosshairAtTouch(touch: Touch) {
+  const inst = getMarketChartInstance();
+  const el = marketChartEl.value;
+  if (!inst || !el) return;
+  const rect = el.getBoundingClientRect();
+  const x = Math.max(0, Math.min(rect.width, touch.clientX - rect.left));
+  const y = Math.max(0, Math.min(rect.height, touch.clientY - rect.top));
+  inst.dispatchAction({ type: 'showTip', x, y });
+}
+
+function onChartTouchStart(e: TouchEvent) {
+  if (e.touches.length !== 1) return;
+  const t = e.touches[0];
+  chartTouchStartPos = { x: t.clientX, y: t.clientY };
+  if (chartTouchTimer) clearTimeout(chartTouchTimer);
+  chartTouchTimer = setTimeout(() => {
+    isTouchCrosshairActive.value = true;
+    dispatchChartCrosshairAtTouch(t);
+  }, 260);
+}
+
+function onChartTouchMove(e: TouchEvent) {
+  if (e.touches.length !== 1) return;
+  const t = e.touches[0];
+  if (!isTouchCrosshairActive.value) {
+    const dx = Math.abs(t.clientX - chartTouchStartPos.x);
+    const dy = Math.abs(t.clientY - chartTouchStartPos.y);
+    if (dx > 10 || dy > 10) {
+      if (chartTouchTimer) {
+        clearTimeout(chartTouchTimer);
+        chartTouchTimer = null;
+      }
+    }
+    return;
+  }
+  if (e.cancelable) e.preventDefault();
+  dispatchChartCrosshairAtTouch(t);
+}
+
+function onChartTouchEnd() {
+  if (chartTouchTimer) {
+    clearTimeout(chartTouchTimer);
+    chartTouchTimer = null;
+  }
+  if (isTouchCrosshairActive.value) {
+    isTouchCrosshairActive.value = false;
+    hoveredCandle.value = null;
+    getMarketChartInstance()?.dispatchAction({ type: 'hideTip' });
+  }
+}
+
+let watchSwipeStart = { sym: '', x: 0, y: 0 };
+function onWatchRowTouchStart(sym: string, e: TouchEvent) {
+  if (e.touches.length !== 1) return;
+  watchSwipeStart = { sym, x: e.touches[0].clientX, y: e.touches[0].clientY };
+}
+
+function onWatchRowTouchMove(sym: string, e: TouchEvent) {
+  if (e.touches.length !== 1 || watchSwipeStart.sym !== sym) return;
+  const dx = e.touches[0].clientX - watchSwipeStart.x;
+  const dy = Math.abs(e.touches[0].clientY - watchSwipeStart.y);
+  if (dy > 20) return;
+  if (dx < -48) {
+    swipedWatchlistSym.value = sym;
+  } else if (dx > 28 && swipedWatchlistSym.value === sym) {
+    swipedWatchlistSym.value = null;
+  }
+}
+
+function onWatchRowTouchEnd() {
+  watchSwipeStart.sym = '';
+}
+
+function togglePinFromSwipe(sym: string) {
+  const cat = activeCategoryId.value;
+  if (cat) {
+    toggleCategoryPinSymbol(cat, sym);
+  } else {
+    togglePinWatchlistSymbol(sym);
+  }
+  swipedWatchlistSym.value = null;
+}
+
+function removeFromSwipe(sym: string) {
+  swipedWatchlistSym.value = null;
+  confirmDeleteWatchlistSymbol(sym);
+}
+
+function switchAdjacentSymbol(delta: -1 | 1) {
+  const list = displayedWatchlist.value;
+  if (!list.length) return;
+  const curIdx = list.indexOf(activeSymbol.value);
+  const nextIdx = curIdx === -1 ? 0 : (curIdx + delta + list.length) % list.length;
+  selectWatchlistSymbol(list[nextIdx]);
+}
+
+const activeSymbolStockTrades = computed(() => {
+  const sym = activeSymbol.value.trim().toUpperCase();
+  if (!sym || !rawAllTrades.value.length) return [];
+  return rawAllTrades.value.filter((t) => {
+    const code = String(t['代码'] || '').trim().toUpperCase();
+    const type = String(t['交易类型'] || '');
+    return code === sym && !type.includes('期权');
+  });
+});
+const activeSymbolTradeCount = computed(() => activeSymbolStockTrades.value.length);
 
 let cachedFactorKey = '';
 let cachedFactorSeries: ReturnType<typeof calcChartFactorSeries> | null = null;
@@ -2328,7 +2629,6 @@ watch(
 );
 
 // 自选股分组、分类管理与表头排序
-const watchlistGroup = ref<string>('all');
 const isCatManagerOpen = ref(false);
 const catManagerBoxRef = ref<HTMLElement | null>(null);
 const newSidebarCatName = ref('');
@@ -2690,9 +2990,16 @@ async function loadChartAndActions() {
   const sym = activeSymbol.value;
   chartLoading.value = true;
   chartError.value = null;
+  hoveredCandle.value = null;
+  isChartPannedBack.value = false;
   try {
     const [fetchedCandles, acts, meta] = await Promise.all([
-      fetchMarketChart(sym, chartRange.value, true, chartAdjustMode.value),
+      fetchMarketChart(
+        sym,
+        chartRange.value,
+        chartRange.value === '5d' ? false : showPrePost.value,
+        chartAdjustMode.value
+      ),
       fetchStockActions(sym).catch(() => []),
       fetchHistoryMetadata(sym).catch(() => null)
     ]);
@@ -2702,6 +3009,20 @@ async function loadChartAndActions() {
     historyMeta.value = meta;
     lastCandles.value = candles;
     latestCandle.value = candles.length ? candles[candles.length - 1] : null;
+    if (chartRange.value === 'day_k') {
+      dailySummarySymbol = sym;
+      dailySummaryCandle.value = candles.length ? candles[candles.length - 1] : null;
+    } else if (dailySummarySymbol !== sym) {
+      dailySummarySymbol = sym;
+      dailySummaryCandle.value = null;
+      fetchMarketChart(sym, 'day_k', true, chartAdjustMode.value)
+        .then((dayBars) => {
+          if (sym === activeSymbol.value && dayBars.length) {
+            dailySummaryCandle.value = dayBars[dayBars.length - 1];
+          }
+        })
+        .catch(() => {});
+    }
     chartLoading.value = false;
     await nextTick();
     if (seq !== chartLoadSeq) return;
@@ -2747,6 +3068,64 @@ function getEventMarks(
   return marks;
 }
 
+function getTradeMarks(
+  safeCandles: HistoryCandle[],
+  toPlotY: (p: number) => number
+) {
+  if (!showTradeMarks.value || !activeSymbolStockTrades.value.length || !safeCandles.length) {
+    return [];
+  }
+  const candleDateMap = new Map(safeCandles.map((c) => [c.date.slice(0, 10), c]));
+  const grouped = new Map<string, { buyQty: number; sellQty: number; buyAmt: number; sellAmt: number; candle: HistoryCandle }>();
+
+  for (const t of activeSymbolStockTrades.value) {
+    const day = String(t['日期'] || '').slice(0, 10);
+    if (!day) continue;
+    let candle = candleDateMap.get(day);
+    if (!candle && (chartRange.value === 'week_k' || chartRange.value === 'month_k')) {
+      candle = safeCandles.find((c) => c.date.slice(0, 7) === day.slice(0, 7));
+    }
+    if (!candle) continue;
+    const qty = Number(t['数量'] || 0);
+    const price = Number(t['价格'] || 0);
+    if (!qty) continue;
+    const rec = grouped.get(candle.date) ?? { buyQty: 0, sellQty: 0, buyAmt: 0, sellAmt: 0, candle };
+    if (qty > 0) {
+      rec.buyQty += qty;
+      rec.buyAmt += qty * price;
+    } else {
+      rec.sellQty += Math.abs(qty);
+      rec.sellAmt += Math.abs(qty) * price;
+    }
+    grouped.set(candle.date, rec);
+  }
+
+  const out: any[] = [];
+  for (const rec of grouped.values()) {
+    if (rec.buyQty > 0) {
+      const avg = rec.buyAmt / rec.buyQty;
+      out.push({
+        name: `买入 ${rec.buyQty} 股 @ $${avg.toFixed(2)}`,
+        coord: [rec.candle.date, toPlotY(rec.candle.low)],
+        value: 'B',
+        symbolOffset: [0, 14],
+        itemStyle: { color: '#2563eb' }
+      });
+    }
+    if (rec.sellQty > 0) {
+      const avg = rec.sellAmt / rec.sellQty;
+      out.push({
+        name: `卖出 ${rec.sellQty} 股 @ $${avg.toFixed(2)}`,
+        coord: [rec.candle.date, toPlotY(rec.candle.high)],
+        value: 'S',
+        symbolOffset: [0, -14],
+        itemStyle: { color: '#f59e0b' }
+      });
+    }
+  }
+  return out;
+}
+
 function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
   if (!candles.length) return;
   const isDark = theme.value === 'dark';
@@ -2771,7 +3150,8 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
   const isCompact = chartWidth < 640;
   const gridLeft = isCompact ? 34 : 50;
   const gridRight = isCompact ? 4 : 16;
-  const isIntraday = chartRange.value === '1d';
+  const is5d = chartRange.value === '5d';
+  const isIntraday = chartRange.value === '1d' || is5d;
 
   const toPlotY = (p: number) => (isLog ? Math.log(p) : p);
   const fromPlotY = (v: number) => (isLog ? Math.exp(v) : v);
@@ -2784,13 +3164,35 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
 
   if (isIntraday) {
     const closes = safeCandles.map(c => c.close);
-    let sum = 0;
-    const avgLine = closes.map((p, idx) => {
-      sum += p;
-      return Number((sum / (idx + 1)).toFixed(2));
+    // 均价线按交易日重置（优先成交量加权 VWAP，无成交量时回退日内均价），与富途分时/5日一致
+    let dayKey = '';
+    let pvSum = 0;
+    let vSum = 0;
+    let pSum = 0;
+    let pCnt = 0;
+    const dayStartSet = new Set<number>();
+    const avgLine = safeCandles.map((c, idx) => {
+      const curDay = c.date.slice(0, 5);
+      if (idx > 0 && curDay !== dayKey) {
+        dayStartSet.add(idx);
+        pvSum = 0;
+        vSum = 0;
+        pSum = 0;
+        pCnt = 0;
+      }
+      dayKey = curDay;
+      const vol = c.volume ?? 0;
+      const typical = (c.high + c.low + c.close) / 3;
+      if (vol > 0) {
+        pvSum += typical * vol;
+        vSum += vol;
+      }
+      pSum += c.close;
+      pCnt += 1;
+      return Number((vSum > 0 ? pvSum / vSum : pSum / pCnt).toFixed(2));
     });
 
-    // 预留开盘到收盘的完整当日分时 X 轴（若尚未收盘，右侧留白至收盘时间；含盘前盘后精确对齐）
+    // 预留开盘到收盘的完整当日分时 X 轴（仅单日分时启用；5日直接按5个交易日拼接）
     const intradayDates = [...dates];
     const parseMmDdHhMm = (label: string): Date | null => {
       const m = label.match(/^(\d{2})-(\d{2})\s+(\d{2}):(\d{2})$/);
@@ -2809,7 +3211,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     let preEndIdx = -1;
     let postStartIdx = -1;
 
-    if (dates.length > 0) {
+    if (!is5d && dates.length > 0) {
       const firstDt = parseMmDdHhMm(dates[0]);
       const lastDt = parseMmDdHhMm(dates[dates.length - 1]);
       if (firstDt && lastDt) {
@@ -2867,7 +3269,9 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
         }
       }
     }
-    const prevClose = activeQuote.value?.previousClose ?? null;
+    const prevClose = is5d
+      ? (safeCandles[0]?.open && safeCandles[0].open > 0 ? safeCandles[0].open : (safeCandles[0]?.close ?? null))
+      : (activeQuote.value?.previousClose ?? null);
     const hasValidPrevClose = prevClose != null && prevClose > 0;
     const allPrices = hasValidPrevClose ? [...closes, prevClose!] : closes;
     const allPlotPrices = allPrices.map(toPlotY);
@@ -2881,6 +3285,28 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     const hasIntradayTech = subIndicator.value !== 'none' && subIndicator.value !== 'vol';
     const hasPctAxis = hasValidPrevClose;
     const intradayTechYIdx = hasPctAxis ? 3 : 2;
+
+    const intradayMarkLines: any[] = [];
+    if (hasValidPrevClose) {
+      intradayMarkLines.push({
+        yAxis: toPlotY(prevClose!),
+        label: {
+          position: 'insideStartTop',
+          formatter: `${is5d ? '5日基准' : '昨收'} ${prevClose!.toFixed(2)}`,
+          fontSize: 10,
+          color: isDark ? '#9d9d9d' : '#616161'
+        }
+      });
+    }
+    if (is5d) {
+      for (const idx of dayStartSet) {
+        intradayMarkLines.push({
+          xAxis: idx,
+          lineStyle: { type: 'dashed', color: isDark ? '#3c3c3c' : '#d4d4d8', width: 1 },
+          label: { show: false }
+        });
+      }
+    }
 
     const sessionMarkAreas: any[] = [];
     if (preEndIdx >= 0) {
@@ -2906,9 +3332,10 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
       ]);
     }
 
+    const intradayLineName = is5d ? '5日分时' : '分时';
     const intradaySeries: any[] = [
       {
-        name: '分时',
+        name: intradayLineName,
         type: 'line',
         data: closes.map(toPlotY),
         showSymbol: false,
@@ -2927,12 +3354,11 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
           }
         },
         markArea: sessionMarkAreas.length ? { silent: true, data: sessionMarkAreas } : undefined,
-        markLine: hasValidPrevClose ? {
+        markLine: intradayMarkLines.length ? {
           silent: true,
           symbol: 'none',
           lineStyle: { type: 'dashed', color: isDark ? '#6e7681' : '#8e8e8e', width: 1 },
-          label: { formatter: `昨收 ${prevClose!.toFixed(2)}`, fontSize: 10, color: isDark ? '#9d9d9d' : '#616161' },
-          data: [{ yAxis: toPlotY(prevClose!) }]
+          data: intradayMarkLines
         } : undefined
       },
       {
@@ -3028,7 +3454,16 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
         data: intradayDates,
         boundaryGap: false,
         axisLine: { lineStyle: { color: isDark ? '#3c3c3c' : '#cecece' } },
-        axisLabel: { color: isDark ? '#9d9d9d' : '#616161', fontSize: 10 }
+        axisLabel: {
+          color: isDark ? '#9d9d9d' : '#616161',
+          fontSize: 10,
+          ...(is5d
+            ? {
+                interval: (idx: number) => idx === 0 || dayStartSet.has(idx),
+                formatter: (val: string) => val.slice(0, 5)
+              }
+            : {})
+        }
       }
     ];
     if (showIntradayVol) {
@@ -3151,7 +3586,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
       legend: {
         top: 0,
         left: gridLeft,
-        data: ['分时', '均价'],
+        data: [intradayLineName, '均价'],
         textStyle: { color: isDark ? '#9d9d9d' : '#616161', fontSize: 11 }
       },
       axisPointer: { link: [{ xAxisIndex: 'all' }] },
@@ -3167,16 +3602,18 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
 
   const ohlc = safeCandles.map(c => [toPlotY(c.open), toPlotY(c.close), toPlotY(c.low), toPlotY(c.high)]);
   const eventMarks = getEventMarks(safeCandles, actionsList.value, isLog, toPlotY);
+  const tradeMarks = getTradeMarks(safeCandles, toPlotY);
+  const combinedMarks = [...eventMarks, ...tradeMarks];
 
   const legendItems = ['K线'];
   const closesPlot = safeCandles.map(c => toPlotY(c.close));
-  const mainMarkPoint = eventMarks.length
+  const mainMarkPoint = combinedMarks.length
     ? {
         symbol: 'circle',
         symbolSize: 18,
         symbolOffset: [0, 14],
         label: { fontSize: 9, fontWeight: 'bold', color: '#fff' },
-        data: eventMarks
+        data: combinedMarks
       }
     : undefined;
 
@@ -3215,7 +3652,25 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
               borderColor0: downHex,
               borderWidth: 1.2
             },
-            markPoint: mainMarkPoint
+            markPoint: mainMarkPoint,
+            markLine: activeQuote.value?.price != null && activeQuote.value.price > 0
+              ? {
+                  silent: true,
+                  symbol: 'none',
+                  lineStyle: {
+                    type: 'dashed',
+                    width: 1,
+                    color: (activeQuote.value.changePercent ?? 0) >= 0 ? upHex : downHex
+                  },
+                  label: {
+                    position: 'insideEndTop',
+                    formatter: `现价 ${formatMarketPrice(activeQuote.value.price, activeQuote.value.currency)}`,
+                    fontSize: 10,
+                    color: (activeQuote.value.changePercent ?? 0) >= 0 ? upHex : downHex
+                  },
+                  data: [{ yAxis: toPlotY(activeQuote.value.price) }]
+                }
+              : undefined
           }
         ]
       : chartType.value === 'ohlc'
@@ -3577,6 +4032,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     focusBars > 0 && totalBars > focusBars
       ? Math.max(0, Math.round(((totalBars - focusBars) / totalBars) * 100))
       : 0;
+  lastDefaultZoomStart = defaultZoomStart;
 
   const option: EChartsOption = {
     tooltip: {
@@ -3648,6 +4104,9 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     series: kSeries
   };
   setMarketOption(option, !isLiveTick);
+  if (!isLiveTick) {
+    nextTick(() => bindDataZoomMonitor());
+  }
 }
 
 // ========================
@@ -4097,9 +4556,15 @@ watch(activeSubTab, () => {
   loadActiveTabData();
 });
 
-watch([chartRange, chartAdjustMode], () => {
+watch([chartRange, chartAdjustMode, showPrePost], () => {
   if (activeSubTab.value === 'chart') {
     loadChartAndActions();
+  }
+});
+
+watch(showTradeMarks, () => {
+  if (activeSubTab.value === 'chart' && lastCandles.value.length > 0) {
+    renderMarketChart(lastCandles.value);
   }
 });
 
@@ -4128,6 +4593,17 @@ function onFullscreenKeydown(e: KeyboardEvent) {
     if (isChartFullscreen.value) {
       toggleChartFullscreen();
     }
+    return;
+  }
+  if (activeTab.value !== 'market') return;
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    switchAdjacentSymbol(-1);
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    switchAdjacentSymbol(1);
   }
 }
 

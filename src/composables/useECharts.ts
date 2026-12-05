@@ -39,7 +39,8 @@ echarts.use([
 export function useECharts(
   elRef: Ref<HTMLElement | null>,
   optionsRef?: Ref<EChartsOption | null>,
-  onClick?: (params: any) => void
+  onClick?: (params: any) => void,
+  onAxisPointer?: (dataIndex: number | null) => void
 ) {
   let chartInstance: echarts.ECharts | null = null;
   let pendingOption: EChartsOption | null = null;
@@ -53,9 +54,23 @@ export function useECharts(
   }
 
   function bindEvents() {
-    if (!chartInstance || !onClick) return;
-    chartInstance.off('click');
-    chartInstance.on('click', onClick);
+    if (!chartInstance) return;
+    if (onClick) {
+      chartInstance.off('click');
+      chartInstance.on('click', onClick);
+    }
+    if (onAxisPointer) {
+      chartInstance.off('updateAxisPointer');
+      chartInstance.off('globalout');
+      chartInstance.on('updateAxisPointer', (ev: any) => {
+        const info = ev?.axesInfo?.[0];
+        const idx = typeof info?.value === 'number' ? info.value : null;
+        onAxisPointer(idx);
+      });
+      chartInstance.on('globalout', () => {
+        onAxisPointer(null);
+      });
+    }
   }
 
   async function renderChart() {
