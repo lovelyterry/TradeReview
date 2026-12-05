@@ -4,6 +4,9 @@ use tauri::{Emitter, Manager};
 
 const GITHUB_LATEST_RELEASE_URL: &str =
     "https://api.github.com/repos/lovelyterry/tradereview/releases/latest";
+const GITHUB_WEB_LATEST_URL: &str =
+    "https://github.com/lovelyterry/tradereview/releases/latest";
+const GITHUB_DOWNLOAD_PREFIX: &str = "/lovelyterry/tradereview/releases/download/";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,6 +77,71 @@ pub fn get_app_runtime_info(app: tauri::AppHandle) -> AppRuntimeInfo {
     }
 }
 
+async fn fetch_release_via_web_fallback(client: &reqwest::Client) -> Result<ReleaseInfo, String> {
+    let latest_resp = client
+        .get(GITHUB_WEB_LATEST_URL)
+        .send()
+        .await
+        .map_err(|e| format!("请求 GitHub 更新页失败: {e}"))?;
+    if !latest_resp.status().is_success() {
+        return Err(format!("GitHub 更新页返回状态码 {}", latest_resp.status()));
+    }
+    let final_url = latest_resp.url().to_string();
+    let tag_name = final_url
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .unwrap_or_default()
+        .to_string();
+    if tag_name.is_empty() || tag_name == "latest" {
+        return Err("未能从 GitHub 重定向解析到最新版本号".to_string());
+    }
+
+    let assets_url = format!(
+        "https://github.com/lovelyterry/tradereview/releases/expanded_assets/{tag_name}"
+    );
+    let assets_html = client
+        .get(&assets_url)
+        .send()
+        .await
+        .map_err(|e| format!("获取安装包列表失败: {e}"))?
+        .text()
+        .await
+        .map_err(|e| format!("读取安装包列表失败: {e}"))?;
+
+    let mut seen = std::collections::HashSet::new();
+    let mut assets = Vec::new();
+    let mut rest = assets_html.as_str();
+    while let Some(pos) = rest.find(GITHUB_DOWNLOAD_PREFIX) {
+        let after = &rest[pos..];
+        let end = after
+            .find(|c: char| matches!(c, '"' | '\'' | '<' | '>' | ' ' | '\n' | '\r'))
+            .unwrap_or(after.len());
+        let rel_path = &after[..end];
+        if seen.insert(rel_path.to_string()) {
+            if let Some(name) = rel_path.rsplit('/').next() {
+                if !name.is_empty() {
+                    assets.push(ReleaseAssetInfo {
+                        name: name.to_string(),
+                        size: 0,
+                        download_url: format!("https://github.com{rel_path}"),
+                    });
+                }
+            }
+        }
+        rest = &after[end..];
+    }
+
+    Ok(ReleaseInfo {
+        tag_name: tag_name.clone(),
+        name: format!("TradeReview {tag_name}"),
+        body: String::new(),
+        published_at: String::new(),
+        html_url: final_url,
+        assets,
+    })
+}
+
 #[tauri::command]
 pub async fn check_github_release() -> Result<ReleaseInfo, String> {
     let client = build_http_client()?;
@@ -83,6 +151,10 @@ pub async fn check_github_release() -> Result<ReleaseInfo, String> {
         .send()
         .await
         .map_err(|e| format!("请求 GitHub 更新信息失败: {e}"))?;
+
+    if resp.status().as_u16() == 403 || resp.status().as_u16() == 429 {
+        return fetch_release_via_web_fallback(&client).await;
+    }
 
     if !resp.status().is_success() {
         return Err(format!("GitHub 返回状态码 {}", resp.status()));
