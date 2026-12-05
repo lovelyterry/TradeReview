@@ -1,9 +1,7 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::path::PathBuf;
 use tauri::{Emitter, Manager};
 
-const GITHUB_LATEST_RELEASE_URL: &str =
-    "https://api.github.com/repos/lovelyterry/tradereview/releases/latest";
 const GITHUB_WEB_LATEST_URL: &str =
     "https://github.com/lovelyterry/tradereview/releases/latest";
 const GITHUB_DOWNLOAD_PREFIX: &str = "/lovelyterry/tradereview/releases/download/";
@@ -43,23 +41,6 @@ pub struct UpdateDownloadProgress {
     pub percent: Option<u8>,
 }
 
-#[derive(Deserialize)]
-struct GhReleaseAsset {
-    name: String,
-    size: u64,
-    browser_download_url: String,
-}
-
-#[derive(Deserialize)]
-struct GhReleaseResponse {
-    tag_name: String,
-    name: Option<String>,
-    body: Option<String>,
-    published_at: Option<String>,
-    html_url: String,
-    assets: Vec<GhReleaseAsset>,
-}
-
 fn build_http_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .user_agent("TradeReview-Updater/1.0")
@@ -77,14 +58,16 @@ pub fn get_app_runtime_info(app: tauri::AppHandle) -> AppRuntimeInfo {
     }
 }
 
-async fn fetch_release_via_web_fallback(client: &reqwest::Client) -> Result<ReleaseInfo, String> {
+#[tauri::command]
+pub async fn check_github_release() -> Result<ReleaseInfo, String> {
+    let client = build_http_client()?;
     let latest_resp = client
         .get(GITHUB_WEB_LATEST_URL)
         .send()
         .await
-        .map_err(|e| format!("请求 GitHub 更新页失败: {e}"))?;
+        .map_err(|e| format!("请求 GitHub 更新信息失败: {e}"))?;
     if !latest_resp.status().is_success() {
-        return Err(format!("GitHub 更新页返回状态码 {}", latest_resp.status()));
+        return Err(format!("GitHub 返回状态码 {}", latest_resp.status()));
     }
     let final_url = latest_resp.url().to_string();
     let tag_name = final_url
@@ -139,47 +122,6 @@ async fn fetch_release_via_web_fallback(client: &reqwest::Client) -> Result<Rele
         published_at: String::new(),
         html_url: final_url,
         assets,
-    })
-}
-
-#[tauri::command]
-pub async fn check_github_release() -> Result<ReleaseInfo, String> {
-    let client = build_http_client()?;
-    let resp = client
-        .get(GITHUB_LATEST_RELEASE_URL)
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .await
-        .map_err(|e| format!("请求 GitHub 更新信息失败: {e}"))?;
-
-    if resp.status().as_u16() == 403 || resp.status().as_u16() == 429 {
-        return fetch_release_via_web_fallback(&client).await;
-    }
-
-    if !resp.status().is_success() {
-        return Err(format!("GitHub 返回状态码 {}", resp.status()));
-    }
-
-    let gh: GhReleaseResponse = resp
-        .json()
-        .await
-        .map_err(|e| format!("解析更新信息失败: {e}"))?;
-
-    Ok(ReleaseInfo {
-        tag_name: gh.tag_name,
-        name: gh.name.unwrap_or_default(),
-        body: gh.body.unwrap_or_default(),
-        published_at: gh.published_at.unwrap_or_default(),
-        html_url: gh.html_url,
-        assets: gh
-            .assets
-            .into_iter()
-            .map(|a| ReleaseAssetInfo {
-                name: a.name,
-                size: a.size,
-                download_url: a.browser_download_url,
-            })
-            .collect(),
     })
 }
 
