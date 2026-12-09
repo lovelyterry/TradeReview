@@ -452,22 +452,22 @@
     <!-- 历史累计收益与回撤曲线 + 仓位分配（桌面端 8:4 并排） -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
       <div class="lg:col-span-8 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700 p-2.5 sm:p-5 flex flex-col min-w-0">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div class="flex items-center gap-2">
+        <div class="flex items-center justify-between gap-2 mb-3 min-w-0 flex-nowrap">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">收益率曲线</h3>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <div class="px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 inline-flex items-center gap-1.5 whitespace-nowrap">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 text-[11px] sm:text-xs font-mono flex-nowrap">
+            <div class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 inline-flex items-center gap-1.5 whitespace-nowrap">
               <span class="text-slate-500 dark:text-slate-400 font-sans">收益</span>
               <span :class="['font-bold', equityCurveStats.finalPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
                 {{ isPrivacyMode ? '****' : (equityCurveStats.hasBase ? `${equityCurveStats.finalPct >= 0 ? '+' : ''}${equityCurveStats.finalPct.toFixed(2)}%` : '-') }}
               </span>
             </div>
-            <div class="px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 inline-flex items-center gap-1.5 whitespace-nowrap">
+            <div class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 inline-flex items-center gap-1.5 whitespace-nowrap">
               <span class="text-slate-500 dark:text-slate-400 font-sans">回撤</span>
-              <span class="font-bold text-rose-600 dark:text-rose-400">
+              <span class="font-bold text-blue-600 dark:text-blue-400">
                 {{ isPrivacyMode ? '****' : (equityCurveStats.hasBase ? `${equityCurveStats.maxDrawdownPct.toFixed(2)}%` : '-') }}
               </span>
             </div>
@@ -477,7 +477,27 @@
         <div v-if="!equityCurveStats.dates.length" class="h-52 sm:h-72 flex items-center justify-center text-xs text-slate-400">
           暂无交易流水，无法生成历史收益曲线
         </div>
-        <div v-else ref="equityChartEl" class="w-full h-52 sm:h-72"></div>
+        <template v-else>
+          <div ref="equityChartEl" class="w-full h-52 sm:h-72"></div>
+          <div v-drag-scroll class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-start sm:justify-center overflow-x-auto no-scrollbar">
+            <div class="inline-flex flex-nowrap items-center gap-0.5 p-0.5 rounded-lg bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 shrink-0">
+              <button
+                v-for="opt in EQUITY_RANGE_OPTIONS"
+                :key="opt.key"
+                type="button"
+                @click="equityCurveRange = opt.key"
+                :class="[
+                  'px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0',
+                  equityCurveRange === opt.key
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                ]"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+        </template>
       </div>
 
       <!-- 仓位分配饼图 -->
@@ -2118,6 +2138,35 @@ function openYearModal(year: number) {
 const equityChartEl = ref<HTMLElement | null>(null);
 const { setOption: setEquityOption } = useECharts(equityChartEl);
 
+type EquityCurveRange = '1W' | '1M' | '3M' | '6M' | '1Y' | '3Y' | 'MTD' | 'YTD' | 'ALL';
+const EQUITY_RANGE_OPTIONS: { key: EquityCurveRange; label: string }[] = [
+  { key: '1W', label: '近一周' },
+  { key: '1M', label: '近一月' },
+  { key: '3M', label: '近三月' },
+  { key: '6M', label: '近六月' },
+  { key: '1Y', label: '近一年' },
+  { key: '3Y', label: '近三年' },
+  { key: 'MTD', label: '本月迄今' },
+  { key: 'YTD', label: '本年迄今' },
+  { key: 'ALL', label: '全部' }
+];
+const equityCurveRange = ref<EquityCurveRange>('ALL');
+
+function calcEquityRangeCutoffDate(lastDateStr: string, range: EquityCurveRange): string {
+  if (range === 'ALL' || !/^\d{4}-\d{2}-\d{2}$/.test(lastDateStr)) return '';
+  if (range === 'MTD') return `${lastDateStr.slice(0, 7)}-01`;
+  if (range === 'YTD') return `${lastDateStr.slice(0, 4)}-01-01`;
+  const [y, m, d] = lastDateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (range === '1W') dt.setUTCDate(dt.getUTCDate() - 7);
+  else if (range === '1M') dt.setUTCMonth(dt.getUTCMonth() - 1);
+  else if (range === '3M') dt.setUTCMonth(dt.getUTCMonth() - 3);
+  else if (range === '6M') dt.setUTCMonth(dt.getUTCMonth() - 6);
+  else if (range === '1Y') dt.setUTCFullYear(dt.getUTCFullYear() - 1);
+  else if (range === '3Y') dt.setUTCFullYear(dt.getUTCFullYear() - 3);
+  return dt.toISOString().slice(0, 10);
+}
+
 const equityCurveStats = computed(() => {
   const baseDetail = baseCalendarHeatmapData.value.dayDetailMap || {};
   const isMtm = pnlDisplayMode.value === 'mtm';
@@ -2148,23 +2197,12 @@ const equityCurveStats = computed(() => {
   const hasDeposits = depositEntries.length > 0;
   const hasBase = baseCapital > 0 || hasDeposits;
 
-  const dates: string[] = [];
-  const cumPcts: number[] = [];
-  const drawdownPcts: number[] = [];
+  const navSeries: { date: string; nav: number }[] = [];
 
   let depIdx = 0;
   let equity = hasDeposits ? 0 : baseCapital;
   let prevUnr = 0;
   let nav = 1;
-  let peakNav = 1;
-  let maxDrawdownPct = 0;
-
-  const isLog = chartScaleMode.value === 'log';
-  const calcNavPct = (curNav: number, refNav: number) => {
-    if (refNav <= 0) return 0;
-    if (isLog && curNav > 0) return Math.log(curNav / refNav) * 100;
-    return ((curNav - refNav) / refNav) * 100;
-  };
 
   for (let i = 0; i < rows.length; i++) {
     const [date, realizedPnl] = rows[i];
@@ -2184,24 +2222,55 @@ const equityCurveStats = computed(() => {
       if (capitalBase > 0) {
         const r = dailyPnl / capitalBase;
         nav *= Math.max(0.0001, 1 + r);
-        if (nav > peakNav) peakNav = nav;
       }
-      const pct = calcNavPct(nav, 1);
-      // 行业惯例：回撤始终按实际资金缩水比例 (nav - peakNav) / peakNav 计算，避免对数放大导致突破 -100%
-      const ddPct = peakNav > 0 ? ((nav - peakNav) / peakNav) * 100 : 0; // <= 0
-      if (ddPct < maxDrawdownPct) maxDrawdownPct = ddPct;
+      navSeries.push({ date, nav });
+    } else {
+      navSeries.push({ date, nav: 1 });
+    }
+  }
 
-      dates.push(date);
+  const isLog = chartScaleMode.value === 'log';
+  const calcNavPct = (curNav: number, refNav: number) => {
+    if (refNav <= 0) return 0;
+    if (isLog && curNav > 0) return Math.log(curNav / refNav) * 100;
+    return ((curNav - refNav) / refNav) * 100;
+  };
+
+  let startIdx = 0;
+  if (equityCurveRange.value !== 'ALL' && navSeries.length > 0) {
+    const cutoff = calcEquityRangeCutoffDate(navSeries[navSeries.length - 1].date, equityCurveRange.value);
+    if (cutoff) {
+      const idx = navSeries.findIndex(pt => pt.date >= cutoff);
+      startIdx = idx === -1 ? navSeries.length - 1 : idx;
+    }
+  }
+
+  const refNav = startIdx > 0 ? navSeries[startIdx - 1].nav : 1;
+  let peakNav = refNav;
+  let maxDrawdownPct = 0;
+  const dates: string[] = [];
+  const cumPcts: number[] = [];
+  const drawdownPcts: number[] = [];
+
+  for (let i = startIdx; i < navSeries.length; i++) {
+    const pt = navSeries[i];
+    dates.push(pt.date);
+    if (hasBase) {
+      if (pt.nav > peakNav) peakNav = pt.nav;
+      const pct = calcNavPct(pt.nav, refNav);
+      // 行业惯例：回撤始终按实际资金缩水比例 (nav - peakNav) / peakNav 计算，避免对数放大导致突破 -100%
+      const ddPct = peakNav > 0 ? ((pt.nav - peakNav) / peakNav) * 100 : 0; // <= 0
+      if (ddPct < maxDrawdownPct) maxDrawdownPct = ddPct;
       cumPcts.push(Number(pct.toFixed(2)));
       drawdownPcts.push(Number(ddPct.toFixed(2)));
     } else {
-      dates.push(date);
       cumPcts.push(0);
       drawdownPcts.push(0);
     }
   }
 
-  const finalPct = hasBase ? calcNavPct(nav, 1) : 0;
+  const lastNav = navSeries.length > 0 ? navSeries[navSeries.length - 1].nav : refNav;
+  const finalPct = hasBase ? calcNavPct(lastNav, refNav) : 0;
 
   return {
     dates,
@@ -2223,6 +2292,7 @@ function renderEquityChart() {
   const lineColor = stats.finalPct >= 0 ? upHex : downHex;
   const areaTop = stats.finalPct >= 0 ? upRgbaTop : downRgbaTop;
   const areaBottom = stats.finalPct >= 0 ? upRgbaBottom : downRgbaBottom;
+  const drawdownHex = '#3b82f6';
 
   // 计算对齐 0% 且上下留白的纵坐标刻度
   const allYVals = [...stats.cumPcts, ...stats.drawdownPcts, 0].filter(v => Number.isFinite(v));
@@ -2233,40 +2303,6 @@ function renderEquityChart() {
   const yStep = candidateSteps.find(s => Math.ceil(rawSpanY / s) <= 5) ?? Math.ceil(rawSpanY / 5 / 10) * 10;
   const yMin = Math.floor((rawMinY - yStep * 0.1) / yStep) * yStep;
   const yMax = Math.ceil((rawMaxY + yStep * 0.1) / yStep) * yStep;
-
-  // 计算均匀且不重复月份的横坐标刻度集合
-  const xTickSet = new Set<number>();
-  const totalDays = stats.dates.length;
-  const isLongRange = totalDays > 160;
-  if (totalDays <= 6) {
-    for (let i = 0; i < totalDays; i++) xTickSet.add(i);
-  } else if (isLongRange) {
-    const monthFirstIdx: number[] = [];
-    let lastYm = '';
-    for (let i = 0; i < totalDays; i++) {
-      const ym = stats.dates[i].slice(0, 7);
-      if (ym !== lastYm) {
-        monthFirstIdx.push(i);
-        lastYm = ym;
-      }
-    }
-    const maxLabels = 6;
-    const stride = Math.max(1, Math.ceil(monthFirstIdx.length / maxLabels));
-    let lastPicked = -1;
-    for (let k = 0; k < monthFirstIdx.length; k += stride) {
-      xTickSet.add(monthFirstIdx[k]);
-      lastPicked = monthFirstIdx[k];
-    }
-    const lastIdx = totalDays - 1;
-    if (lastPicked >= 0 && lastIdx - lastPicked >= Math.max(20, Math.floor(totalDays * 0.14))) {
-      xTickSet.add(lastIdx);
-    }
-  } else {
-    const targetTicks = 5;
-    for (let k = 0; k < targetTicks; k++) {
-      xTickSet.add(Math.round((k * (totalDays - 1)) / (targetTicks - 1)));
-    }
-  }
 
   const monoFont = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
@@ -2314,27 +2350,10 @@ function renderEquityChart() {
       type: 'category',
       data: stats.dates,
       boundaryGap: false,
-      axisTick: {
-        show: true,
-        alignWithLabel: true,
-        interval: (index: number) => xTickSet.has(index),
-        length: 3,
-        lineStyle: { color: isDark ? '#475569' : '#cbd5e1' }
-      },
+      axisTick: { show: false },
       axisLine: { lineStyle: { color: isDark ? '#3c3c3c' : '#e2e8f0' } },
       axisPointer: { lineStyle: { color: isDark ? '#64748b' : '#94a3b8', type: 'dashed', width: 1 } },
-      axisLabel: {
-        color: isDark ? '#94a3b8' : '#64748b',
-        fontSize: 10.5,
-        fontFamily: monoFont,
-        margin: 10,
-        interval: (index: number) => xTickSet.has(index),
-        hideOverlap: true,
-        formatter: (val: string) => {
-          if (!val || val.length < 10) return val;
-          return isLongRange ? `${val.slice(2, 4)}/${val.slice(5, 7)}` : `${val.slice(5, 7)}/${val.slice(8, 10)}`;
-        }
-      }
+      axisLabel: { show: false }
     },
     yAxis: {
       type: 'value',
@@ -2365,7 +2384,7 @@ function renderEquityChart() {
         smooth: true,
         showSymbol: false,
         data: stats.cumPcts,
-        lineStyle: { width: 1.5, color: lineColor },
+        lineStyle: { width: 2, color: lineColor },
         itemStyle: { color: lineColor },
         markLine: {
           silent: true,
@@ -2394,10 +2413,10 @@ function renderEquityChart() {
         smooth: true,
         showSymbol: false,
         data: stats.drawdownPcts,
-        lineStyle: { width: 1.5, type: 'dashed', color: downHex },
-        itemStyle: { color: downHex },
+        lineStyle: { width: 1.5, type: 'dashed', color: drawdownHex },
+        itemStyle: { color: drawdownHex },
         areaStyle: {
-          color: hexToRgba(downHex, 0.12)
+          color: hexToRgba(drawdownHex, 0.14)
         }
       }
     ]
