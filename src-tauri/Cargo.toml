@@ -44,7 +44,7 @@ yfinance-rs = { version = "0.9", features = ["stream"] }
 chrono = "0.4"
 rust_decimal = "1"
 tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 tokio-tungstenite = { version = "0.28", default-features = false, features = ["rustls-tls-webpki-roots"] }

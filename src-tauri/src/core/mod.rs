@@ -116,14 +116,27 @@ pub fn build_yf_client() -> YfClient {
         ..RetryConfig::default()
     };
 
-    YfClient::builder()
+    #[cfg_attr(not(target_os = "android"), allow(unused_mut))]
+    let mut builder = YfClient::builder()
         .timeout(Duration::from_secs(15))
         .retry_config(retry_cfg)
         .cache_ttl_for(CacheEndpoint::Quote, Duration::from_secs(10))
         .cache_ttl_for(CacheEndpoint::Chart, Duration::from_secs(60))
         .cache_ttl_for(CacheEndpoint::Options, Duration::from_secs(45))
         .cache_ttl_for(CacheEndpoint::QuoteSummary, Duration::from_secs(300))
-        .cache_ttl_for(CacheEndpoint::Fundamentals, Duration::from_secs(600))
+        .cache_ttl_for(CacheEndpoint::Fundamentals, Duration::from_secs(600));
+
+    // Android 端 rustls-native-certs 无法可靠加载系统 CA，强制仅使用内置 webpki-roots
+    #[cfg(target_os = "android")]
+    if let Ok(http_client) = reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .connect_timeout(Duration::from_secs(10))
+        .tls_built_in_webpki_certs(true)
+        .tls_built_in_native_certs(false)
         .build()
-        .unwrap_or_else(|_| YfClient::default())
+    {
+        builder = builder.custom_client(http_client);
+    }
+
+    builder.build().unwrap_or_else(|_| YfClient::default())
 }

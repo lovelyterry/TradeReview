@@ -42,9 +42,16 @@ pub struct UpdateDownloadProgress {
 }
 
 fn build_http_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+    let builder = reqwest::Client::builder()
         .user_agent("TradeReview-Updater/1.0")
-        .timeout(std::time::Duration::from_secs(300))
+        .timeout(std::time::Duration::from_secs(300));
+
+    #[cfg(target_os = "android")]
+    let builder = builder
+        .tls_built_in_webpki_certs(true)
+        .tls_built_in_native_certs(false);
+
+    builder
         .build()
         .map_err(|e| format!("初始化网络客户端失败: {e}"))
 }
