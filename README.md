@@ -31,15 +31,15 @@
 <div align="center">
 <h2 id="downloads">📦 安装包与直接下载</h2>
 
-所有桌面端与移动端安装包均托管于 [GitHub Releases](https://github.com/lovelyterry/tradereview/releases/tag/v1.0.1)，按 CPU 架构分包构建，体积已极致精简：
+所有桌面端与移动端安装包均托管于 [GitHub Releases](https://github.com/lovelyterry/TradeReview/releases/tag/v1.0.1)，按 CPU 架构分包构建，体积已极致精简：
 
 | 平台 | 推荐下载 | 说明 |
 | :---: | :--- | :--- |
-| **Windows** | [`TradeReview_1.0.1_x64-setup.exe`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_x64-setup.exe) | x64 桌面安装版（含免安装便携版与 `.msi`） |
-| **macOS** | [`TradeReview_1.0.1_aarch64.dmg`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_aarch64.dmg) | Apple Silicon（M 系列芯片） |
-| **Linux** | [`TradeReview_1.0.1_amd64.deb`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_amd64.deb) | Debian / Ubuntu（x86_64） |
-| **Android** | [`TradeReview-android-arm64.apk`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview-android-arm64.apk) | 主流 64 位手机 / 平板（`arm64-v8a`） |
-| **iOS** | [`TradeReview-ios-arm64-unsigned.ipa`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview-ios-arm64-unsigned.ipa) | 未签名 `arm64` 包（需自签工具安装，或直接用浏览器访问网页版） |
+| **Windows** | [`TradeReview_1.0.1_x64-setup.exe`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_x64-setup.exe) | x64 桌面安装版（含免安装便携版与 `.msi`） |
+| **macOS** | [`TradeReview_1.0.1_aarch64.dmg`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_aarch64.dmg) | Apple Silicon（M 系列芯片） |
+| **Linux** | [`TradeReview_1.0.1_amd64.deb`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_amd64.deb) | Debian / Ubuntu（x86_64） |
+| **Android** | [`TradeReview-android-arm64.apk`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview-android-arm64.apk) | 主流 64 位手机 / 平板（`arm64-v8a`） |
+| **iOS** | [`TradeReview-ios-arm64-unsigned.ipa`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview-ios-arm64-unsigned.ipa) | 未签名 `arm64` 包（需自签工具安装，或直接用浏览器访问网页版） |
 | **Web 网页版** | [lovelyterry.github.io/tradereview](https://lovelyterry.github.io/tradereview/) | 无需下载安装，浏览器直接运行静态复盘 |
 
 <details>
@@ -49,12 +49,12 @@
 
 | 平台 | 架构 / 格式 | 直链 |
 | :--- | :--- | :--- |
-| **Windows** | x64 安装包 / `.msi` / 便携版 | [`x64-setup.exe`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_x64-setup.exe) · [`x64_en-US.msi`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_x64_en-US.msi) · [`windows-x64-portable.exe`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview-windows-x64-portable.exe) |
-| **Windows** | ARM64 安装包 / `.msi` / 便携版 | [`arm64-setup.exe`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_arm64-setup.exe) · [`arm64_en-US.msi`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_arm64_en-US.msi) · [`windows-arm64-portable.exe`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview-windows-arm64-portable.exe) |
-| **macOS** | Intel (`.dmg`) | [`TradeReview_1.0.1_x64.dmg`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_x64.dmg) |
-| **Linux** | x86_64 `.AppImage` | [`TradeReview_1.0.1_amd64.AppImage`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_amd64.AppImage) |
-| **Linux** | ARM64 `.deb` / `.AppImage` | [`TradeReview_1.0.1_arm64.deb`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_arm64.deb) · [`TradeReview_1.0.1_aarch64.AppImage`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview_1.0.1_aarch64.AppImage) |
-| **Android** | `armeabi-v7a` / `x86` / `x86_64` | [`armv7.apk`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview-android-armv7.apk) · [`x86.apk`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview-android-x86.apk) · [`x86_64.apk`](https://github.com/lovelyterry/tradereview/releases/download/v1.0.1/TradeReview-android-x86_64.apk) |
+| **Windows** | x64 安装包 / `.msi` / 便携版 | [`x64-setup.exe`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_x64-setup.exe) · [`x64_en-US.msi`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_x64_en-US.msi) · [`windows-x64-portable.exe`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview-windows-x64-portable.exe) |
+| **Windows** | ARM64 安装包 / `.msi` / 便携版 | [`arm64-setup.exe`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_arm64-setup.exe) · [`arm64_en-US.msi`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_arm64_en-US.msi) · [`windows-arm64-portable.exe`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview-windows-arm64-portable.exe) |
+| **macOS** | Intel (`.dmg`) | [`TradeReview_1.0.1_x64.dmg`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_x64.dmg) |
+| **Linux** | x86_64 `.AppImage` | [`TradeReview_1.0.1_amd64.AppImage`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_amd64.AppImage) |
+| **Linux** | ARM64 `.deb` / `.AppImage` | [`TradeReview_1.0.1_arm64.deb`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_arm64.deb) · [`TradeReview_1.0.1_aarch64.AppImage`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview_1.0.1_aarch64.AppImage) |
+| **Android** | `armeabi-v7a` / `x86` / `x86_64` | [`armv7.apk`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview-android-armv7.apk) · [`x86.apk`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview-android-x86.apk) · [`x86_64.apk`](https://github.com/lovelyterry/TradeReview/releases/download/v1.0.1/TradeReview-android-x86_64.apk) |
 
 </details>
 
@@ -137,7 +137,7 @@
 
 ```bash
 # 1. 克隆仓库并安装前端依赖
-git clone https://github.com/lovelyterry/tradereview.git
+git clone https://github.com/lovelyterry/TradeReview.git
 cd tradereview
 npm install
 

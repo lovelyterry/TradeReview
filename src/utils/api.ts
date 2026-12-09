@@ -226,7 +226,7 @@ export async function checkLatestRelease(): Promise<ReleaseInfo> {
     const { invoke } = await import('@tauri-apps/api/core');
     return invoke<ReleaseInfo>('check_github_release');
   }
-  const resp = await fetch('https://api.github.com/repos/lovelyterry/tradereview/releases/latest', {
+  const resp = await fetch('https://api.github.com/repos/lovelyterry/TradeReview/releases/latest', {
     headers: { Accept: 'application/vnd.github+json' }
   });
   if (!resp.ok) {

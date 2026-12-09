@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use tauri::{Emitter, Manager};
 
 const GITHUB_WEB_LATEST_URL: &str =
-    "https://github.com/lovelyterry/tradereview/releases/latest";
+    "https://github.com/lovelyterry/TradeReview/releases/latest";
 const GITHUB_DOWNLOAD_PREFIX: &str = "/lovelyterry/tradereview/releases/download/";
 
 #[derive(Serialize)]
@@ -88,7 +88,7 @@ pub async fn check_github_release() -> Result<ReleaseInfo, String> {
     }
 
     let assets_url = format!(
-        "https://github.com/lovelyterry/tradereview/releases/expanded_assets/{tag_name}"
+        "https://github.com/lovelyterry/TradeReview/releases/expanded_assets/{tag_name}"
     );
     let assets_html = client
         .get(&assets_url)
@@ -101,9 +101,11 @@ pub async fn check_github_release() -> Result<ReleaseInfo, String> {
 
     let mut seen = std::collections::HashSet::new();
     let mut assets = Vec::new();
-    let mut rest = assets_html.as_str();
-    while let Some(pos) = rest.find(GITHUB_DOWNLOAD_PREFIX) {
-        let after = &rest[pos..];
+    let assets_html_lower = assets_html.to_ascii_lowercase();
+    let mut offset = 0;
+    while let Some(rel_pos) = assets_html_lower[offset..].find(GITHUB_DOWNLOAD_PREFIX) {
+        let abs_pos = offset + rel_pos;
+        let after = &assets_html[abs_pos..];
         let end = after
             .find(|c: char| matches!(c, '"' | '\'' | '<' | '>' | ' ' | '\n' | '\r'))
             .unwrap_or(after.len());
@@ -119,7 +121,7 @@ pub async fn check_github_release() -> Result<ReleaseInfo, String> {
                 }
             }
         }
-        rest = &after[end..];
+        offset = abs_pos + end;
     }
 
     Ok(ReleaseInfo {
