@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white dark:bg-[#1C1C1E] sm:rounded-[16px] sm:shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none sm:dark:border sm:dark:border-white/[0.08] overflow-hidden">
+  <div class="bg-white dark:bg-slate-800 sm:rounded-xl sm:shadow-xs sm:border sm:border-slate-200 sm:dark:border-slate-700/80 overflow-hidden">
     <div v-if="!isBackendAvailable()" class="m-3 p-3.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">
       需在 Tauri 客户端或连接 Web 后端服务以使用市场榜单与选股。
     </div>
@@ -8,7 +8,7 @@
     <MajorIndicesStrip :major-indices="majorIndices" @select="openScreenerSymbol" />
 
     <!-- 富途风格顶部市场分类导航栏 -->
-    <div class="px-2.5 sm:px-5 border-b-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A] bg-[#F2F2F7]/70 dark:bg-black/30 flex flex-col lg:flex-row lg:items-center justify-between gap-0 lg:gap-2">
+    <div class="px-2.5 sm:px-5 border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/30 flex flex-col lg:flex-row lg:items-center justify-between gap-0 lg:gap-2">
       <div class="w-full lg:w-auto flex items-center justify-between lg:justify-start lg:gap-6 overflow-x-auto no-scrollbar text-xs font-semibold">
         <button
           v-for="cat in screenerCategories"
@@ -25,17 +25,17 @@
         </button>
       </div>
 
-      <div class="w-full lg:w-auto flex items-center justify-between lg:justify-end gap-2.5 py-1.5 border-t-[0.5px] lg:border-t-0 border-black/[0.06] dark:border-white/[0.08] shrink-0">
+      <div class="w-full lg:w-auto flex items-center justify-between lg:justify-end gap-2.5 py-1.5 border-t lg:border-t-0 border-slate-200/60 dark:border-slate-700/60 shrink-0">
         <span v-if="screenerList.length && !screenerLoading" class="text-[11px] font-mono-num text-slate-400">
           第 {{ Math.floor(screenerOffset / 30) + 1 }} 页 · {{ screenerList.length }} 只
         </span>
         <button
           @click="showCustomFilter = !showCustomFilter"
           :class="[
-            'px-2.5 py-1 rounded-[9px] text-[11px] font-semibold transition active:scale-[0.97] cursor-pointer flex items-center gap-1',
+            'px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer flex items-center gap-1',
             showCustomFilter
-              ? 'bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#0A84FF]'
-              : 'bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-[#3C3C43] dark:text-[#EBEBF5] hover:bg-[#007AFF]/12 hover:text-[#007AFF] dark:hover:text-[#0A84FF]'
+              ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400'
+              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400'
           ]"
         >
           <span>{{ showCustomFilter ? '收起条件选股' : '条件选股器' }}</span>
@@ -51,10 +51,10 @@
           :key="sc.id"
           @click="selectPredefinedScreener(sc.id)"
           :class="[
-            'shrink-0 sm:flex-auto lg:flex-initial text-center px-2.5 py-1 rounded-[9px] text-[11px] font-semibold transition active:scale-[0.97] cursor-pointer whitespace-nowrap',
+            'shrink-0 sm:flex-auto lg:flex-initial text-center px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer whitespace-nowrap',
             selectedScreener === sc.id
-              ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white shadow-[0_2px_6px_rgba(0,122,255,0.28)]'
-              : 'bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-[#3C3C43]/80 dark:text-[#EBEBF5]/80 hover:text-black dark:hover:text-white'
+              ? 'bg-blue-600 text-white shadow-2xs'
+              : 'bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
           ]"
         >
           {{ sc.label }}
@@ -64,11 +64,11 @@
       <!-- 可折叠：自适应网格条件选股栏 -->
       <div
         v-if="showCustomFilter"
-        class="p-3 rounded-[14px] bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/50 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 items-end text-xs"
+        class="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700/80 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 items-end text-xs"
       >
         <div class="min-w-0">
           <label class="block text-[10px] text-slate-400 mb-1">资产类型</label>
-          <select v-model="customAssetType" class="w-full h-8 px-2 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] font-semibold focus:outline-none focus:border-blue-500">
+          <select v-model="customAssetType" class="w-full h-8 px-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold focus:outline-none focus:border-blue-500">
             <option value="equity">美股</option>
             <option value="etf">美股 ETF</option>
             <option value="fund">共同基金</option>
@@ -78,7 +78,7 @@
         <template v-if="customAssetType === 'equity'">
           <div class="min-w-0">
             <label class="block text-[10px] text-slate-400 mb-1">行业板块</label>
-            <select v-model="customSector" class="w-full h-8 px-2 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:border-blue-500">
+            <select v-model="customSector" class="w-full h-8 px-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
               <option value="">全部板块</option>
               <option value="Technology">科技</option>
               <option value="Healthcare">医疗健康</option>
@@ -93,34 +93,34 @@
           </div>
           <div class="min-w-0">
             <label class="block text-[10px] text-slate-400 mb-1">最小市值 ($B)</label>
-            <input v-model.number="customMinCapB" type="number" placeholder="如 10" class="w-full h-8 px-2.5 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] font-mono focus:outline-none focus:border-blue-500" />
+            <input v-model.number="customMinCapB" type="number" placeholder="如 10" class="w-full h-8 px-2.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:border-blue-500" />
           </div>
           <div class="min-w-0">
             <label class="block text-[10px] text-slate-400 mb-1">最大 PE</label>
-            <input v-model.number="customMaxPe" type="number" placeholder="如 25" class="w-full h-8 px-2.5 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] font-mono focus:outline-none focus:border-blue-500" />
+            <input v-model.number="customMaxPe" type="number" placeholder="如 25" class="w-full h-8 px-2.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:border-blue-500" />
           </div>
           <div class="min-w-0">
             <label class="block text-[10px] text-slate-400 mb-1">最大 PEG</label>
-            <input v-model.number="customMaxPeg" type="number" placeholder="如 2" class="w-full h-8 px-2.5 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] font-mono focus:outline-none focus:border-blue-500" />
+            <input v-model.number="customMaxPeg" type="number" placeholder="如 2" class="w-full h-8 px-2.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:border-blue-500" />
           </div>
           <div class="min-w-0">
             <label class="block text-[10px] text-slate-400 mb-1">最小涨跌 (%)</label>
-            <input v-model.number="customMinChg" type="number" placeholder="如 2" class="w-full h-8 px-2.5 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] font-mono focus:outline-none focus:border-blue-500" />
+            <input v-model.number="customMinChg" type="number" placeholder="如 2" class="w-full h-8 px-2.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:border-blue-500" />
           </div>
           <div class="min-w-0">
             <label class="block text-[10px] text-slate-400 mb-1">最小成交量</label>
-            <input v-model.number="customMinVol" type="number" placeholder="如 1000000" class="w-full h-8 px-2.5 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] font-mono focus:outline-none focus:border-blue-500" />
+            <input v-model.number="customMinVol" type="number" placeholder="如 1000000" class="w-full h-8 px-2.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:border-blue-500" />
           </div>
         </template>
 
         <div class="min-w-0">
           <label class="block text-[10px] text-slate-400 mb-1">最低价格 ($)</label>
-          <input v-model.number="customMinPrice" type="number" placeholder="如 10" class="w-full h-8 px-2.5 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] font-mono focus:outline-none focus:border-blue-500" />
+          <input v-model.number="customMinPrice" type="number" placeholder="如 10" class="w-full h-8 px-2.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono focus:outline-none focus:border-blue-500" />
         </div>
 
         <div class="min-w-0">
           <label class="block text-[10px] text-slate-400 mb-1">排序字段</label>
-          <select v-model="customSortBy" class="w-full h-8 px-2 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:border-blue-500">
+          <select v-model="customSortBy" class="w-full h-8 px-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
             <option value="percent_change">涨跌幅</option>
             <option v-if="customAssetType === 'equity'" value="volume">成交量</option>
             <option v-if="customAssetType === 'etf'" value="expense_ratio">费率</option>
@@ -130,7 +130,7 @@
 
         <div class="min-w-0">
           <label class="block text-[10px] text-slate-400 mb-1">排序方向</label>
-          <select v-model="customSortDir" class="w-full h-8 px-2 rounded-[9px] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.1] focus:outline-none focus:border-blue-500">
+          <select v-model="customSortDir" class="w-full h-8 px-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
             <option value="desc">降序</option>
             <option value="asc">升序</option>
           </select>
@@ -157,7 +157,7 @@
       <div v-else-if="screenerError" class="py-16 text-center text-xs text-rose-500">{{ screenerError }}</div>
       <div v-else class="space-y-3">
         <!-- 移动端：富途高密度行情列表 -->
-        <div v-if="isMobile" class="divide-y divide-black/[0.05] dark:divide-white/[0.06] border border-black/[0.06] dark:border-white/[0.08] rounded-[12px] overflow-hidden font-mono-num">
+        <div v-if="isMobile" class="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700/80 rounded-lg overflow-hidden font-mono-num">
           <div
             v-for="(item, idx) in sortedScreenerList"
             :key="'msc-' + item.symbol"
@@ -208,9 +208,9 @@
         </div>
 
         <!-- 桌面端：富途风格高密度排行表格 -->
-        <div v-else class="overflow-x-auto border border-black/[0.06] dark:border-white/[0.08] rounded-[12px]">
+        <div v-else class="overflow-x-auto border border-slate-200 dark:border-slate-700/80 rounded-lg">
           <table class="w-full min-w-[680px] text-xs font-mono-num text-right border-collapse">
-            <thead class="bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/60 text-[#8E8E93] font-sans border-b-[0.5px] border-black/[0.08] dark:border-white/[0.08]">
+            <thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-400 font-sans border-b border-slate-200 dark:border-slate-700">
               <tr>
                 <th class="px-3 py-2 text-center w-12">排名</th>
                 <th class="px-3 py-2 text-left">代码 / 名称</th>

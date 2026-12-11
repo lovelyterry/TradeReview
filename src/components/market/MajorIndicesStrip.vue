@@ -1,10 +1,10 @@
 <template>
-  <div class="relative px-2.5 sm:px-4 py-2.5 border-b-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A] bg-[#F2F2F7]/60 dark:bg-black/40 font-mono-num group/strip">
+  <div class="relative px-2.5 sm:px-4 py-2.5 border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/40 dark:bg-slate-900/20 font-mono-num group/strip">
     <button
       v-show="canScrollLeft"
       type="button"
       @click="scrollStrip(-260)"
-      class="hidden sm:flex absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 items-center justify-center rounded-full bg-white/95 dark:bg-[#2C2C2E]/95 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.1] shadow-[0_2px_8px_rgba(0,0,0,0.12)] text-black dark:text-white hover:text-[#007AFF] dark:hover:text-[#0A84FF] cursor-pointer transition opacity-85 hover:opacity-100"
+      class="hidden sm:flex absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 border border-slate-200 dark:border-slate-600 shadow-sm text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition opacity-80 hover:opacity-100"
       title="向左滚动指数"
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
@@ -26,7 +26,7 @@
         v-for="idxItem in majorIndices"
         :key="idxItem.symbol"
         @click="onCardClick(idxItem.symbol)"
-        class="shrink-0 min-w-[140px] sm:min-w-[152px] px-2.5 py-2 rounded-[12px] border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1E] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-[#007AFF]/50 dark:hover:border-[#0A84FF]/50 text-left transition cursor-pointer flex items-center justify-between gap-2 active:scale-[0.98]"
+        class="shrink-0 min-w-[140px] sm:min-w-[152px] px-2.5 py-2 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 hover:border-blue-400 text-left transition cursor-pointer flex items-center justify-between gap-2"
       >
         <div class="min-w-0">
           <div class="flex items-center gap-1 min-w-0">
@@ -56,7 +56,7 @@
       v-show="canScrollRight"
       type="button"
       @click="scrollStrip(260)"
-      class="hidden sm:flex absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 items-center justify-center rounded-full bg-white/95 dark:bg-[#2C2C2E]/95 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.1] shadow-[0_2px_8px_rgba(0,0,0,0.12)] text-black dark:text-white hover:text-[#007AFF] dark:hover:text-[#0A84FF] cursor-pointer transition opacity-85 hover:opacity-100"
+      class="hidden sm:flex absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 border border-slate-200 dark:border-slate-600 shadow-sm text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition opacity-80 hover:opacity-100"
       title="向右滚动指数"
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>

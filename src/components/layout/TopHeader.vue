@@ -32,7 +32,7 @@
           type="text"
           placeholder="快搜看盘标的：NVDA / 0700.HK"
           title="输入标的代码直接跳转至个股看盘"
-          class="w-full text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[10px] pl-8 pr-3 py-1.5 text-black dark:text-white placeholder-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 transition"
+          class="w-full text-xs bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
         />
         <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -41,7 +41,7 @@
 
       <div
         v-if="globalResults.length > 0"
-        class="absolute left-0 right-0 top-9 z-40 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.1] rounded-[16px] shadow-[0_12px_36px_rgba(0,0,0,0.18)] max-h-64 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.06]"
+        class="absolute left-0 right-0 top-9 z-40 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/60"
       >
         <button
           v-for="item in globalResults"
@@ -67,7 +67,7 @@
         type="button"
         :disabled="isExportingDashboard"
         @click="handleExportDashboard"
-        class="px-2.5 py-1.5 rounded-[10px] text-xs font-medium transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.97] bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-black dark:text-white hover:bg-[#007AFF]/12 hover:text-[#007AFF] dark:hover:text-[#0A84FF] disabled:opacity-50 disabled:cursor-wait"
+        class="px-2.5 py-1.5 rounded-xl border text-xs font-medium transition flex items-center gap-1.5 shrink-0 cursor-pointer bg-slate-100/90 dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-50 disabled:cursor-wait"
         title="导出交易复盘图表 (PNG)"
       >
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -83,10 +83,10 @@
       <button
         @click="$emit('toggle-filter')"
         :class="[
-          'px-2.5 py-1.5 rounded-[10px] text-xs font-medium transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.97]',
+          'px-2.5 py-1.5 rounded-xl border text-xs font-medium transition flex items-center gap-1.5 shrink-0 cursor-pointer',
           filterOpen || activeFilterCount > 0
-            ? 'bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#0A84FF]'
-            : 'bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-black dark:text-white hover:bg-[#007AFF]/12 hover:text-[#007AFF] dark:hover:text-[#0A84FF]'
+            ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400'
+            : 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400'
         ]"
         title="展开或收起筛选条件"
       >
@@ -121,6 +121,7 @@ const { activeTab, toggleDrawer, toggleSidebarCollapse, switchTab, rawAllTrades,
 const showExportButton = computed(
   () => rawAllTrades.value.length > 0 && activeTab.value === 'analytics-behavior'
 );
+
 const isExportingDashboard = ref(false);
 let exportFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 

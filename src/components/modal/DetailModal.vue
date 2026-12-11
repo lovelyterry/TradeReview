@@ -1,8 +1,8 @@
 <template>
-  <div v-if="isModalOpen" @click.self="closeDetailModal" class="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4 z-50 transition-opacity duration-200">
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-[20px] max-w-4xl w-full flex flex-col shadow-[0_12px_40px_rgba(0,0,0,0.22)] overflow-hidden border border-black/[0.06] dark:border-white/[0.08] max-h-[92dvh] sm:max-h-[88dvh]">
+  <div v-if="isModalOpen" @click.self="closeDetailModal" class="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-2 sm:p-4 z-50 transition-opacity duration-200">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-4xl w-full flex flex-col shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700 max-h-[92dvh] sm:max-h-[88dvh]">
       <!-- Modal 头部 Header -->
-      <div class="px-4 py-3 sm:px-6 sm:py-4 border-b border-[#C6C6C8]/45 dark:border-[#38383A] flex flex-wrap justify-between items-center gap-3 bg-[#F2F2F7]/60 dark:bg-[#1C1C1E] shrink-0">
+      <div class="px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-200 dark:border-slate-700 flex flex-wrap justify-between items-center gap-3 bg-slate-50/80 dark:bg-slate-800/80 shrink-0">
         <div class="flex items-center gap-3 flex-wrap">
           <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 font-mono">
             {{ modalSymbol }}
@@ -32,7 +32,7 @@
 
       <div class="overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
         <!-- 1. 收益明细卡片 -->
-        <div v-if="currentPosition || closedPosition" class="bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/60 p-4 rounded-[14px] border border-black/[0.05] dark:border-white/[0.08]">
+        <div v-if="currentPosition || closedPosition" class="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
           <div class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-3 flex items-center justify-between">
             <span>收益明细</span>
             <span :class="['font-mono text-sm font-bold', (activePos?.combinedPnl ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
@@ -41,28 +41,28 @@
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-            <div class="bg-white dark:bg-[#1C1C1E] p-3 rounded-[11px] border border-black/[0.05] dark:border-white/[0.08]">
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
               <div class="text-slate-400 text-[11px] mb-1">股票收益</div>
               <div :class="['font-bold text-sm', (activePos?.realized ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
                 {{ (activePos?.realized ?? 0) >= 0 ? '+' : '' }}{{ activePos?.realized.toFixed(2) }}
               </div>
             </div>
 
-            <div class="bg-white dark:bg-[#1C1C1E] p-3 rounded-[11px] border border-black/[0.05] dark:border-white/[0.08]">
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
               <div class="text-slate-400 text-[11px] mb-1">期权收益</div>
               <div :class="['font-bold text-sm', (activePos?.optPremium ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
                 {{ (activePos?.optPremium ?? 0) >= 0 ? '+' : '' }}{{ activePos?.optPremium.toFixed(2) }}
               </div>
             </div>
 
-            <div class="bg-white dark:bg-[#1C1C1E] p-3 rounded-[11px] border border-black/[0.05] dark:border-white/[0.08]">
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
               <div class="text-slate-400 text-[11px] mb-1">股息收益</div>
               <div :class="['font-bold text-sm', (activePos?.divSum ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
                 {{ (activePos?.divSum ?? 0) >= 0 ? '+' : '' }}{{ activePos?.divSum.toFixed(2) }}
               </div>
             </div>
 
-            <div class="bg-white dark:bg-[#1C1C1E] p-3 rounded-[11px] border border-black/[0.05] dark:border-white/[0.08]">
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
               <div class="text-slate-400 text-[11px] mb-1">预扣税</div>
               <div :class="['font-bold text-sm', (activePos?.taxSum ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
                 {{ (activePos?.taxSum ?? 0) !== 0 ? activePos?.taxSum.toFixed(2) : '-' }}
@@ -73,7 +73,7 @@
           <!-- 持仓现价与未实现浮盈亏融合 -->
           <div
             v-if="currentPosition && currentPosition.qty !== 0 && liveQuote"
-            class="mt-3 pt-3 border-t-[0.5px] border-black/[0.08] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs font-mono"
+            class="mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-3 text-xs font-mono"
           >
             <div class="text-slate-500 dark:text-slate-400">
               当前持仓 <b class="text-slate-800 dark:text-slate-200">{{ currentPosition.qty }}</b> 股 ·

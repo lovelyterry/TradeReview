@@ -13,10 +13,10 @@
           :key="tab.id"
           @click="activePanel = tab.id"
           :class="[
-            'px-3 py-1 rounded-[9px] text-xs font-semibold shrink-0 transition active:scale-[0.97] cursor-pointer inline-flex items-center gap-1',
+            'px-3 py-1 rounded-md text-xs font-semibold shrink-0 transition cursor-pointer border inline-flex items-center gap-1',
             activePanel === tab.id
-              ? 'bg-[#FF9500]/15 dark:bg-[#FF9F0A]/20 text-[#C76B00] dark:text-[#FF9F0A]'
-              : 'bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-[#3C3C43]/75 dark:text-[#EBEBF5]/70 hover:text-black dark:hover:text-white'
+              ? 'bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40'
+              : 'bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'
           ]"
         >
           <span>{{ tab.label }}</span>
@@ -33,7 +33,7 @@
     <!-- 2. Call / Put 多空比例进度条（仅期权链页展示，避免挤压分析/异动/策略首屏空间） -->
     <div
       v-if="activePanel === 'chain' && (calls.length > 0 || puts.length > 0)"
-      class="px-2.5 py-2 rounded-[12px] bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/60 space-y-1.5 shrink-0"
+      class="px-2.5 py-2 rounded-lg bg-slate-50/90 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5 shrink-0"
     >
       <div class="h-1.5 w-full rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700/80">
         <div
@@ -89,8 +89,8 @@
           :class="[
             'px-2.5 py-1.5 rounded-lg border text-xs shrink-0 transition cursor-pointer font-mono-num flex items-center gap-1',
             selectedExpiry === item.exp
-              ? 'bg-[#007AFF] dark:bg-[#0A84FF] border-transparent text-white shadow-[0_1px_3px_rgba(0,122,255,0.3)] font-bold'
-              : 'bg-white dark:bg-[#1C1C1E] border-black/[0.07] dark:border-white/[0.1] text-[#3C3C43] dark:text-[#EBEBF5]/80 hover:border-[#007AFF]/50 dark:hover:border-[#0A84FF]/50'
+              ? 'bg-slate-900 dark:bg-slate-800 border-slate-700 dark:border-slate-300 text-white shadow-2xs font-bold'
+              : 'bg-white dark:bg-slate-900/40 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500'
           ]"
         >
           <span
@@ -205,7 +205,7 @@
           <div
             v-if="showColumnConfig"
             @click.stop
-            class="absolute right-0 top-8 z-30 w-56 max-w-[calc(100vw-2rem)] p-3 rounded-[16px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.1] shadow-[0_12px_36px_rgba(0,0,0,0.18)] space-y-2 font-sans"
+            class="absolute right-0 top-8 z-30 w-56 max-w-[calc(100vw-2rem)] p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-2 font-sans"
           >
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-slate-800 dark:text-slate-100">自定义显示列</span>
@@ -241,7 +241,7 @@
       <!-- T 型对称期权链 (ALL 模式) -->
       <div
         v-if="sideFilter === 'ALL'"
-        class="relative flex-1 min-h-[220px] sm:min-h-[280px] flex flex-col border border-black/[0.06] dark:border-white/[0.08] rounded-[14px] overflow-hidden bg-white dark:bg-slate-900/60"
+        class="relative flex-1 min-h-[220px] sm:min-h-[280px] flex flex-col border border-slate-200/80 dark:border-slate-700/80 rounded-xl overflow-hidden bg-white dark:bg-slate-900/60"
       >
         <div
           class="flex-1 min-h-0 flex flex-col relative"
@@ -467,7 +467,7 @@
         <button
           v-if="spotPrice != null"
           @click="scrollToSpot(true)"
-          class="absolute right-3 bottom-3 z-20 w-8 h-8 rounded-full bg-white/90 dark:bg-[#2C2C2E]/90 backdrop-blur-md hover:bg-white dark:hover:bg-[#3A3A3C] text-black dark:text-white border border-black/[0.06] dark:border-white/[0.1] shadow-[0_4px_16px_rgba(0,0,0,0.14)] active:scale-95 flex items-center justify-center transition cursor-pointer"
+          class="absolute right-3 bottom-3 z-20 w-8 h-8 rounded-full bg-slate-800/95 dark:bg-slate-700/95 hover:bg-slate-900 dark:hover:bg-slate-600 text-white shadow-lg flex items-center justify-center transition cursor-pointer"
           title="回到标的现价行"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -479,7 +479,7 @@
       <!-- 单边模式（CALL 或 PUT） -->
       <div
         v-else
-        class="relative flex-1 min-h-[220px] sm:min-h-[280px] flex flex-col border border-black/[0.06] dark:border-white/[0.08] rounded-[14px] overflow-hidden bg-white dark:bg-slate-900/60"
+        class="relative flex-1 min-h-[220px] sm:min-h-[280px] flex flex-col border border-slate-200/80 dark:border-slate-700/80 rounded-xl overflow-hidden bg-white dark:bg-slate-900/60"
       >
         <div ref="chainScrollRef" v-drag-scroll class="flex-1 min-h-0 overflow-y-auto table-scroll-x">
           <table class="w-full text-[11px] font-mono-num text-right border-collapse">
@@ -562,7 +562,7 @@
       <!-- 合约详情卡片（点击任意行弹出/展示） -->
       <div
         v-if="selectedContract"
-        class="p-3.5 rounded-[14px] bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/60 border border-black/[0.05] dark:border-white/[0.08] space-y-3"
+        class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 space-y-3"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
@@ -1051,7 +1051,7 @@
         </div>
       </div>
 
-      <div class="flex-1 min-h-[220px] sm:min-h-[280px] flex flex-col border border-black/[0.06] dark:border-white/[0.08] rounded-[14px] overflow-hidden bg-white dark:bg-slate-900/60">
+      <div class="flex-1 min-h-[220px] sm:min-h-[280px] flex flex-col border border-slate-200/80 dark:border-slate-700/80 rounded-xl overflow-hidden bg-white dark:bg-slate-900/60">
         <div v-drag-scroll class="flex-1 min-h-0 overflow-y-auto table-scroll-x">
           <table class="w-full text-[11px] font-mono-num text-right border-collapse">
             <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900 text-slate-400 border-b border-slate-200 dark:border-slate-700/80">
@@ -1448,35 +1448,35 @@
             <!-- 正股腿 -->
             <div
               v-if="strategyStockLeg"
-              class="px-3.5 py-2 flex flex-wrap items-center gap-2 text-xs font-mono-num"
+              class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num"
             >
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-sans font-semibold text-slate-600 dark:text-slate-300">正股</span>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="text-[11px] font-sans font-semibold text-slate-500 dark:text-slate-400 w-7">正股</span>
                 <span class="font-bold text-slate-900 dark:text-white">{{ symbol }}</span>
+                <label class="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                  <span>股数</span>
+                  <input
+                    v-model.number="strategyStockLeg.shares"
+                    type="number"
+                    step="100"
+                    min="1"
+                    class="w-16 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                  />
+                </label>
+                <label class="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                  <span>成本</span>
+                  <input
+                    v-model.number="strategyStockLeg.entryPrice"
+                    type="number"
+                    step="0.5"
+                    min="0.01"
+                    class="w-20 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                  />
+                </label>
               </div>
-              <label class="flex-1 min-w-[105px] flex items-center justify-between gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-0.5 text-[11px] text-slate-500">
-                <span class="font-sans shrink-0">股数</span>
-                <input
-                  v-model.number="strategyStockLeg.shares"
-                  type="number"
-                  step="100"
-                  min="1"
-                  class="w-full min-w-0 bg-transparent text-right text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
-                />
-              </label>
-              <label class="flex-1 min-w-[110px] flex items-center justify-between gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-0.5 text-[11px] text-slate-500">
-                <span class="font-sans shrink-0">成本</span>
-                <input
-                  v-model.number="strategyStockLeg.entryPrice"
-                  type="number"
-                  step="0.5"
-                  min="0.01"
-                  class="w-full min-w-0 bg-transparent text-right text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
-                />
-              </label>
               <button
                 @click="strategyStockLeg = null"
-                class="text-slate-400 hover:text-rose-500 text-[11px] font-sans cursor-pointer shrink-0 ml-auto"
+                class="text-slate-400 hover:text-rose-500 text-[11px] font-sans cursor-pointer"
               >
                 移除
               </button>
@@ -1486,13 +1486,13 @@
             <div
               v-for="leg in strategyLegs"
               :key="leg.id"
-              class="px-3.5 py-2 flex flex-wrap items-center gap-2 text-xs font-mono-num"
+              class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-num"
             >
-              <div class="flex items-center gap-1.5 flex-1 min-w-[205px]">
+              <div class="flex items-center gap-2 flex-wrap">
                 <button
                   @click="leg.isLong = !leg.isLong"
                   :class="[
-                    'w-7 py-0.5 rounded text-[11px] font-bold font-sans cursor-pointer transition text-center shrink-0',
+                    'w-7 py-0.5 rounded text-[11px] font-bold font-sans cursor-pointer transition text-center',
                     leg.isLong
                       ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
                       : 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
@@ -1503,7 +1503,7 @@
                 </button>
                 <button
                   @click="toggleLegSide(leg.id)"
-                  class="px-2 py-0.5 rounded text-[11px] font-medium font-sans cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0"
+                  class="px-2 py-0.5 rounded text-[11px] font-medium font-sans cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
                   title="切换看涨 / 看跌"
                 >
                   {{ leg.contract.side === 'CALL' ? '看涨' : '看跌' }}
@@ -1511,7 +1511,7 @@
                 <select
                   :value="leg.contract.strike"
                   @change="updateLegStrike(leg.id, Number(($event.target as HTMLSelectElement).value))"
-                  class="flex-1 min-w-[100px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:border-blue-500"
+                  class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 text-xs font-semibold text-slate-900 dark:text-white cursor-pointer focus:outline-none focus:border-blue-500"
                 >
                   <option
                     v-for="opt in (leg.contract.side === 'CALL' ? calls : puts)"
@@ -1521,29 +1521,29 @@
                     ${{ formatStrike(opt.strike) }} · ${{ formatPrice(getContractMidOrLast(opt)) }}
                   </option>
                 </select>
-              </div>
-
-              <div class="flex items-center gap-2 flex-1 min-w-[220px]">
-                <label class="flex-1 min-w-[95px] flex items-center justify-between gap-1 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md px-2 py-0.5 text-[11px] text-slate-400">
-                  <span class="font-sans shrink-0">权利金</span>
+                <label class="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                  <span class="font-sans">权利金</span>
                   <input
                     :value="getEffectiveLegPremium(leg)"
                     @input="updateLegPremium(leg.id, ($event.target as HTMLInputElement).value)"
                     type="number"
                     step="0.05"
                     min="0"
-                    class="w-full min-w-0 bg-transparent text-right text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none"
+                    class="w-16 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500"
                   />
                 </label>
-                <span class="text-slate-400 text-[11px] whitespace-nowrap shrink-0">
+                <span class="text-slate-400 text-[11px]">
                   IV {{ leg.contract.impliedVolatility != null ? `${(leg.contract.impliedVolatility * 100).toFixed(1)}%` : '-' }}
                 </span>
-                <div class="inline-flex items-center border border-slate-200 dark:border-slate-700 rounded overflow-hidden shrink-0">
+              </div>
+
+              <div class="flex items-center gap-2">
+                <div class="inline-flex items-center border border-slate-200 dark:border-slate-700 rounded overflow-hidden">
                   <button
                     @click="leg.qty = Math.max(1, leg.qty - 1)"
                     class="px-2 py-0.5 text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                   >-</button>
-                  <span class="px-2 text-[11px] font-semibold whitespace-nowrap">{{ leg.qty }}张</span>
+                  <span class="px-2 text-[11px] font-semibold">{{ leg.qty }}张</span>
                   <button
                     @click="leg.qty = Math.min(20, leg.qty + 1)"
                     class="px-2 py-0.5 text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
@@ -1551,7 +1551,7 @@
                 </div>
                 <button
                   @click="removeStrategyLeg(leg.id)"
-                  class="text-slate-400 hover:text-rose-500 text-sm px-1 cursor-pointer shrink-0"
+                  class="text-slate-400 hover:text-rose-500 text-sm px-1 cursor-pointer"
                   title="移除"
                 >&times;</button>
               </div>
@@ -1715,140 +1715,72 @@
           <div v-if="wheelCandidates.length === 0" class="py-6 text-center text-xs text-slate-400">
             当前筛选条件下无匹配合约
           </div>
-          <template v-else>
-            <!-- 移动端：灵活多字段卡片布局，无需横向滚动即可展示全部字段 -->
-            <div class="md:hidden max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
-              <div
-                v-for="row in wheelCandidates"
-                :key="`m-${row.contract.strike}`"
-                @click="pickWheelCandidateIntoStrategy(row)"
-                :class="[
-                  'px-3 py-2.5 cursor-pointer transition font-mono-num',
-                  selectedWheelRow?.contract.strike === row.contract.strike
-                    ? 'bg-blue-50/75 dark:bg-blue-950/35'
-                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                ]"
-              >
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="text-xs font-bold text-slate-900 dark:text-white">${{ formatStrike(row.contract.strike) }}</span>
+          <div v-else v-drag-scroll class="max-h-72 lg:max-h-80 overflow-y-auto table-scroll-x">
+            <table class="w-full min-w-[640px] text-[11px] font-mono-num text-right border-collapse">
+              <thead class="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 text-slate-400 border-b border-slate-200 dark:border-slate-800 font-sans">
+                <tr>
+                  <th class="sticky left-0 z-30 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-left font-medium whitespace-nowrap">行权价</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">权利金</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">年化收益</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">胜率</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">安全边际</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">盈亏平衡</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">Delta</th>
+                  <th class="px-2.5 py-2 font-medium whitespace-nowrap">IV</th>
+                  <th class="px-3 py-2 font-medium whitespace-nowrap">价差率</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tr
+                  v-for="row in wheelCandidates"
+                  :key="row.contract.strike"
+                  @click="pickWheelCandidateIntoStrategy(row)"
+                  :class="[
+                    'group cursor-pointer transition',
+                    selectedWheelRow?.contract.strike === row.contract.strike
+                      ? 'bg-blue-50/70 dark:bg-blue-950/35'
+                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                  ]"
+                >
+                  <td
+                    :class="[
+                      'sticky left-0 z-10 px-3 py-2 text-left whitespace-nowrap',
+                      selectedWheelRow?.contract.strike === row.contract.strike
+                        ? 'bg-blue-50 dark:bg-slate-800'
+                        : 'bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800'
+                    ]"
+                  >
+                    <span class="font-bold text-slate-900 dark:text-white">${{ formatStrike(row.contract.strike) }}</span>
                     <span
                       v-if="row.isBestMatch"
-                      class="px-1.5 py-0.5 rounded bg-blue-500/10 text-[10px] font-sans font-semibold text-blue-600 dark:text-blue-400 shrink-0"
+                      class="ml-1.5 text-[10px] font-sans font-semibold text-blue-600 dark:text-blue-400"
                     >
                       推荐
                     </span>
-                  </div>
-                  <div class="flex items-center gap-2.5 text-[11px] shrink-0">
-                    <span class="text-slate-600 dark:text-slate-300">
-                      <span class="font-sans text-slate-400 mr-1">权利金</span>
-                      <span class="font-semibold text-slate-900 dark:text-white">${{ row.premium.toFixed(2) }}</span>
-                    </span>
-                    <span class="font-semibold text-emerald-600 dark:text-emerald-400">
-                      <span class="font-sans text-slate-400 font-normal mr-1">年化</span>
-                      {{ row.annualizedYield != null ? `${row.annualizedYield.toFixed(1)}%` : '-' }}
-                    </span>
-                  </div>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-[11px]">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-sans text-slate-400">胜率</span>
-                    <span class="text-slate-700 dark:text-slate-200">{{ row.popPct.toFixed(1) }}%</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-sans text-slate-400">安全边际</span>
-                    <span class="text-slate-600 dark:text-slate-300">{{ row.cushionPct.toFixed(1) }}%</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-sans text-slate-400">盈亏平衡</span>
-                    <span class="text-slate-600 dark:text-slate-300">${{ row.breakeven.toFixed(2) }}</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-sans text-slate-400">Delta</span>
-                    <span class="text-slate-700 dark:text-slate-200">{{ row.absDelta.toFixed(2) }}</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-sans text-slate-400">IV</span>
-                    <span class="text-slate-500 dark:text-slate-400">{{ row.contract.impliedVolatility != null ? `${(row.contract.impliedVolatility * 100).toFixed(1)}%` : '-' }}</span>
-                  </div>
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-sans text-slate-400">价差率</span>
-                    <span :class="(row.spreadPct ?? 0) > 10 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'">
-                      {{ row.spreadPct != null ? `${row.spreadPct.toFixed(1)}%` : '-' }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 桌面端：完整铺满宽度的 9 列对比表 -->
-            <div v-drag-scroll class="hidden md:block max-h-72 lg:max-h-80 overflow-y-auto table-scroll-x">
-              <table class="w-full text-[11px] font-mono-num text-right border-collapse">
-                <thead class="sticky top-0 z-20 bg-slate-50 dark:bg-slate-900 text-slate-400 border-b border-slate-200 dark:border-slate-800 font-sans">
-                  <tr>
-                    <th class="sticky left-0 z-30 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-left font-medium whitespace-nowrap">行权价</th>
-                    <th class="px-2.5 py-2 font-medium whitespace-nowrap">权利金</th>
-                    <th class="px-2.5 py-2 font-medium whitespace-nowrap">年化收益</th>
-                    <th class="px-2.5 py-2 font-medium whitespace-nowrap">胜率</th>
-                    <th class="px-2.5 py-2 font-medium whitespace-nowrap">安全边际</th>
-                    <th class="px-2.5 py-2 font-medium whitespace-nowrap">盈亏平衡</th>
-                    <th class="px-2.5 py-2 font-medium whitespace-nowrap">Delta</th>
-                    <th class="px-2.5 py-2 font-medium whitespace-nowrap">IV</th>
-                    <th class="px-3 py-2 font-medium whitespace-nowrap">价差率</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
-                  <tr
-                    v-for="row in wheelCandidates"
-                    :key="row.contract.strike"
-                    @click="pickWheelCandidateIntoStrategy(row)"
+                  </td>
+                  <td class="px-2.5 py-2 font-semibold text-slate-900 dark:text-white whitespace-nowrap">${{ row.premium.toFixed(2) }}</td>
+                  <td class="px-2.5 py-2 font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                    {{ row.annualizedYield != null ? `${row.annualizedYield.toFixed(1)}%` : '-' }}
+                  </td>
+                  <td class="px-2.5 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ row.popPct.toFixed(1) }}%</td>
+                  <td class="px-2.5 py-2 text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ row.cushionPct.toFixed(1) }}%</td>
+                  <td class="px-2.5 py-2 text-slate-600 dark:text-slate-300 whitespace-nowrap">${{ row.breakeven.toFixed(2) }}</td>
+                  <td class="px-2.5 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ row.absDelta.toFixed(2) }}</td>
+                  <td class="px-2.5 py-2 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {{ row.contract.impliedVolatility != null ? `${(row.contract.impliedVolatility * 100).toFixed(1)}%` : '-' }}
+                  </td>
+                  <td
                     :class="[
-                      'group cursor-pointer transition',
-                      selectedWheelRow?.contract.strike === row.contract.strike
-                        ? 'bg-blue-50/70 dark:bg-blue-950/35'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      'px-3 py-2 whitespace-nowrap',
+                      (row.spreadPct ?? 0) > 10 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'
                     ]"
                   >
-                    <td
-                      :class="[
-                        'sticky left-0 z-10 px-3 py-2 text-left whitespace-nowrap',
-                        selectedWheelRow?.contract.strike === row.contract.strike
-                          ? 'bg-blue-50 dark:bg-slate-800'
-                          : 'bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800'
-                      ]"
-                    >
-                      <span class="font-bold text-slate-900 dark:text-white">${{ formatStrike(row.contract.strike) }}</span>
-                      <span
-                        v-if="row.isBestMatch"
-                        class="ml-1.5 text-[10px] font-sans font-semibold text-blue-600 dark:text-blue-400"
-                      >
-                        推荐
-                      </span>
-                    </td>
-                    <td class="px-2.5 py-2 font-semibold text-slate-900 dark:text-white whitespace-nowrap">${{ row.premium.toFixed(2) }}</td>
-                    <td class="px-2.5 py-2 font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                      {{ row.annualizedYield != null ? `${row.annualizedYield.toFixed(1)}%` : '-' }}
-                    </td>
-                    <td class="px-2.5 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ row.popPct.toFixed(1) }}%</td>
-                    <td class="px-2.5 py-2 text-slate-600 dark:text-slate-300 whitespace-nowrap">{{ row.cushionPct.toFixed(1) }}%</td>
-                    <td class="px-2.5 py-2 text-slate-600 dark:text-slate-300 whitespace-nowrap">${{ row.breakeven.toFixed(2) }}</td>
-                    <td class="px-2.5 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ row.absDelta.toFixed(2) }}</td>
-                    <td class="px-2.5 py-2 text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                      {{ row.contract.impliedVolatility != null ? `${(row.contract.impliedVolatility * 100).toFixed(1)}%` : '-' }}
-                    </td>
-                    <td
-                      :class="[
-                        'px-3 py-2 whitespace-nowrap',
-                        (row.spreadPct ?? 0) > 10 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'
-                      ]"
-                    >
-                      {{ row.spreadPct != null ? `${row.spreadPct.toFixed(1)}%` : '-' }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </template>
+                    {{ row.spreadPct != null ? `${row.spreadPct.toFixed(1)}%` : '-' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
         </div>
       </div>
@@ -2429,8 +2361,8 @@ function renderPayoffChart() {
   if (!data || !selectedContract.value || activePanel.value !== 'chain') return;
 
   const isDark = document.documentElement.classList.contains('dark');
-  const axisColor = isDark ? '#8E8E93' : '#6C6C70';
-  const splitColor = isDark ? 'rgba(142,142,147,0.16)' : 'rgba(142,142,147,0.22)';
+  const axisColor = isDark ? '#94a3b8' : '#64748b';
+  const splitColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.22)';
   const labels = data.prices.map((p) => p.toFixed(2));
 
   // 找到最接近现价的 X 轴标签用于竖直标线
@@ -2483,8 +2415,8 @@ function renderPayoffChart() {
         type: 'line',
         showSymbol: false,
         data: data.expiryPnl,
-        lineStyle: { width: 2, color: '#007AFF' },
-        itemStyle: { color: '#007AFF' },
+        lineStyle: { width: 2, color: '#3b82f6' },
+        itemStyle: { color: '#3b82f6' },
         markLine: {
           symbol: 'none',
           silent: true,
@@ -2787,8 +2719,8 @@ async function loadTermStructure() {
 function renderTermChart() {
   if (activePanel.value !== 'analysis' || termPoints.value.length === 0) return;
   const isDark = document.documentElement.classList.contains('dark');
-  const axisColor = isDark ? '#8E8E93' : '#6C6C70';
-  const splitColor = isDark ? 'rgba(142,142,147,0.14)' : 'rgba(142,142,147,0.22)';
+  const axisColor = isDark ? '#94a3b8' : '#64748b';
+  const splitColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.22)';
 
   const option: EChartsOption = {
     tooltip: {
@@ -2870,8 +2802,8 @@ function getAnalysisThemeContext() {
   const focused = focusedAnalysisRows.value;
   if (activePanel.value !== 'analysis' || focused.length === 0) return null;
   const isDark = document.documentElement.classList.contains('dark');
-  const axisColor = isDark ? '#8E8E93' : '#6C6C70';
-  const splitColor = isDark ? 'rgba(142,142,147,0.14)' : 'rgba(142,142,147,0.22)';
+  const axisColor = isDark ? '#94a3b8' : '#64748b';
+  const splitColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.22)';
   const callColor = upColor.value;
   const putColor = downColor.value;
   const strikes = focused.map((r) => formatStrike(r.strike));
@@ -2893,10 +2825,10 @@ function renderDistChart() {
   if (spotCat && maxPainCat && spotCat === maxPainCat) {
     distMarkLines.push({
       xAxis: spotCat,
-      lineStyle: { color: '#007AFF', type: 'dashed', width: 1.5 },
+      lineStyle: { color: '#3b82f6', type: 'dashed', width: 1.5 },
       label: {
         formatter: `现价/痛点 ${spotCat}`,
-        color: '#007AFF',
+        color: '#3b82f6',
         fontSize: 10,
         position: 'insideEndTop'
       }
@@ -2905,10 +2837,10 @@ function renderDistChart() {
     if (spotCat) {
       distMarkLines.push({
         xAxis: spotCat,
-        lineStyle: { color: '#007AFF', type: 'dashed', width: 1.5 },
+        lineStyle: { color: '#3b82f6', type: 'dashed', width: 1.5 },
         label: {
           formatter: `现价 ${props.spotPrice?.toFixed(2) ?? ''}`,
-          color: '#007AFF',
+          color: '#3b82f6',
           fontSize: 10,
           position: 'insideStartTop'
         }
@@ -3016,15 +2948,15 @@ function renderGexChart() {
   if (spotCat && flipCat && spotCat === flipCat) {
     gexMarkLines.push({
       xAxis: spotCat,
-      lineStyle: { color: '#007AFF', type: 'dashed', width: 1.5 },
-      label: { formatter: '现价/Flip', color: '#007AFF', fontSize: 10, position: 'insideEndTop' }
+      lineStyle: { color: '#3b82f6', type: 'dashed', width: 1.5 },
+      label: { formatter: '现价/Flip', color: '#3b82f6', fontSize: 10, position: 'insideEndTop' }
     });
   } else {
     if (spotCat) {
       gexMarkLines.push({
         xAxis: spotCat,
-        lineStyle: { color: '#007AFF', type: 'dashed', width: 1.5 },
-        label: { formatter: '现价', color: '#007AFF', fontSize: 10, position: 'insideStartTop' }
+        lineStyle: { color: '#3b82f6', type: 'dashed', width: 1.5 },
+        label: { formatter: '现价', color: '#3b82f6', fontSize: 10, position: 'insideStartTop' }
       });
     }
     if (flipCat) {
@@ -3134,8 +3066,8 @@ function renderIvChart() {
               data: [
                 {
                   xAxis: spotCat,
-                  lineStyle: { color: '#007AFF', type: 'dashed', width: 1.5 },
-                  label: { formatter: '现价', color: '#007AFF', fontSize: 10, position: 'insideStartTop' }
+                  lineStyle: { color: '#3b82f6', type: 'dashed', width: 1.5 },
+                  label: { formatter: '现价', color: '#3b82f6', fontSize: 10, position: 'insideStartTop' }
                 }
               ]
             }
@@ -3885,12 +3817,12 @@ function renderMultiLegChart() {
   if (!data || !data.prices.length || activePanel.value !== 'strategy') return;
 
   const isDark = document.documentElement.classList.contains('dark');
-  const axisColor = isDark ? '#8E8E93' : '#6C6C70';
-  const splitColor = isDark ? 'rgba(142,142,147,0.16)' : 'rgba(142,142,147,0.22)';
+  const axisColor = isDark ? '#94a3b8' : '#64748b';
+  const splitColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.22)';
   const profitColor = upColor.value;
   const lossColor = downColor.value;
-  const theoryColor = isDark ? '#0A84FF' : '#007AFF';
-  const spotLineColor = isDark ? '#8E8E93' : '#6C6C70';
+  const theoryColor = isDark ? '#60a5fa' : '#2563eb';
+  const spotLineColor = isDark ? '#94a3b8' : '#64748b';
   const labels = data.prices.map((p) => p.toFixed(2));
   const capital = strategyCapitalStats.value?.capital ?? 0;
   const isRoc = payoffChartMode.value === 'roc' && capital > 0;

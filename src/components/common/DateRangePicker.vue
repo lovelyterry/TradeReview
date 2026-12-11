@@ -4,7 +4,7 @@
     <button
       type="button"
       @click="isOpen = !isOpen"
-      class="w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[10px] text-black dark:text-white font-medium hover:bg-[#767680]/[0.14] dark:hover:bg-[#3A3A3C] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 transition cursor-pointer select-none"
+      class="w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-slate-200 font-medium hover:border-slate-300 dark:hover:border-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition shadow-xs cursor-pointer select-none"
     >
       <div class="flex items-center gap-1.5 min-w-0">
         <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -44,25 +44,25 @@
     <div
       v-if="isOpen"
       :class="[
-        'absolute z-50 w-full min-w-[260px] max-w-[calc(100vw-1rem)] sm:w-64 max-h-[calc(100dvh-100px)] overflow-y-auto p-3 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl rounded-[16px] shadow-[0_12px_36px_rgba(0,0,0,0.18)] border border-black/[0.06] dark:border-white/[0.1] animate-in fade-in zoom-in-95 duration-150',
+        'absolute z-50 w-full min-w-[260px] max-w-[calc(100vw-1rem)] sm:w-64 max-h-[calc(100dvh-100px)] overflow-y-auto p-3 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-150',
         alignRight ? 'right-0' : 'left-0',
         openUpward ? 'bottom-full mb-2' : 'mt-2'
       ]"
     >
       <!-- 日期直接输入框与提示 -->
-      <div class="flex items-center gap-2 mb-3 pb-3 border-b-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A]">
+      <div class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-100 dark:border-slate-700/60">
         <input
           type="text"
           v-model="tempStart"
           placeholder="YYYY-MM-DD"
-          class="w-full text-center text-xs font-mono-num bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[8px] px-2 py-1 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/30"
+          class="w-full text-center text-xs font-mono-num bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
-        <span class="text-[#8E8E93] text-xs">~</span>
+        <span class="text-slate-400 text-xs">~</span>
         <input
           type="text"
           v-model="tempEnd"
           placeholder="YYYY-MM-DD"
-          class="w-full text-center text-xs font-mono-num bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[8px] px-2 py-1 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/30"
+          class="w-full text-center text-xs font-mono-num bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
       </div>
 
@@ -147,11 +147,11 @@
       </template>
 
       <!-- 底部操作按钮 -->
-      <div class="flex items-center justify-between pt-2.5 border-t-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A] text-xs">
+      <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-700/60 text-xs">
         <button
           type="button"
           @click="handleClear"
-          class="text-[#8E8E93] hover:text-black dark:hover:text-white font-medium px-2 py-1 transition cursor-pointer"
+          class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-medium px-2 py-1 transition"
         >
           清空
         </button>
@@ -159,14 +159,14 @@
           <button
             type="button"
             @click="isOpen = false"
-            class="px-2.5 py-1 text-[#007AFF] dark:text-[#0A84FF] hover:bg-[#007AFF]/10 rounded-[8px] transition cursor-pointer"
+            class="px-2.5 py-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition"
           >
             取消
           </button>
           <button
             type="button"
             @click="confirmSelection"
-            class="px-3 py-1 bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#3898FF] text-white font-medium rounded-[8px] active:scale-[0.97] transition cursor-pointer"
+            class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg shadow-xs transition"
           >
             确定
           </button>

@@ -223,9 +223,22 @@ export async function getAppRuntimeInfo(): Promise<AppRuntimeInfo> {
 
 export async function checkLatestRelease(): Promise<ReleaseInfo> {
   if (isTauriEnv()) {
-    const { invoke } = await import('@tauri-apps/api/core');
-    return invoke<ReleaseInfo>('check_github_release');
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      return await invoke<ReleaseInfo>('check_github_release');
+    } catch (tauriErr) {
+      // Android 端部分代理仅对系统 WebView 生效，Rust reqwest 失败时自动回退到 WebView fetch
+      try {
+        return await checkLatestReleaseViaFetch();
+      } catch {
+        throw tauriErr;
+      }
+    }
   }
+  return checkLatestReleaseViaFetch();
+}
+
+async function checkLatestReleaseViaFetch(): Promise<ReleaseInfo> {
   const resp = await fetch('https://api.github.com/repos/lovelyterry/TradeReview/releases/latest', {
     headers: { Accept: 'application/vnd.github+json' }
   });

@@ -44,7 +44,8 @@ pub struct UpdateDownloadProgress {
 fn build_http_client() -> Result<reqwest::Client, String> {
     let builder = reqwest::Client::builder()
         .user_agent("TradeReview-Updater/1.0")
-        .timeout(std::time::Duration::from_secs(300));
+        .connect_timeout(std::time::Duration::from_secs(15))
+        .read_timeout(std::time::Duration::from_secs(60));
 
     #[cfg(target_os = "android")]
     let builder = builder
@@ -112,9 +113,59 @@ fn extract_asset_size_from_html_tail(after_href: &str) -> u64 {
     0
 }
 
-#[tauri::command]
-pub async fn check_github_release() -> Result<ReleaseInfo, String> {
-    let client = build_http_client()?;
+async fn check_github_release_via_api(client: &reqwest::Client) -> Result<ReleaseInfo, String> {
+    let resp = client
+        .get("https://api.github.com/repos/lovelyterry/TradeReview/releases/latest")
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|e| format!("请求 GitHub API 失败: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("GitHub API 返回状态码 {}", resp.status()));
+    }
+    let gh: serde_json::Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("解析 GitHub API 响应失败: {e}"))?;
+    let tag_name = gh["tag_name"].as_str().unwrap_or_default().to_string();
+    if tag_name.is_empty() {
+        return Err("GitHub API 未返回有效版本号".to_string());
+    }
+    let assets = gh["assets"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|a| {
+                    let name = a["name"].as_str()?.trim().to_string();
+                    let download_url = a["browser_download_url"].as_str()?.trim().to_string();
+                    if name.is_empty() || download_url.is_empty() {
+                        return None;
+                    }
+                    Some(ReleaseAssetInfo {
+                        name,
+                        size: a["size"].as_u64().unwrap_or(0),
+                        download_url,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    Ok(ReleaseInfo {
+        tag_name: tag_name.clone(),
+        name: gh["name"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(String::from)
+            .unwrap_or_else(|| format!("TradeReview {tag_name}")),
+        body: gh["body"].as_str().unwrap_or_default().to_string(),
+        published_at: gh["published_at"].as_str().unwrap_or_default().to_string(),
+        html_url: gh["html_url"].as_str().unwrap_or_default().to_string(),
+        assets,
+    })
+}
+
+async fn check_github_release_via_web(client: &reqwest::Client) -> Result<ReleaseInfo, String> {
     let latest_resp = client
         .get(GITHUB_WEB_LATEST_URL)
         .send()
@@ -183,6 +234,17 @@ pub async fn check_github_release() -> Result<ReleaseInfo, String> {
 }
 
 #[tauri::command]
+pub async fn check_github_release() -> Result<ReleaseInfo, String> {
+    let client = build_http_client()?;
+    match check_github_release_via_web(&client).await {
+        Ok(info) => Ok(info),
+        Err(web_err) => check_github_release_via_api(&client)
+            .await
+            .map_err(|api_err| format!("{web_err}（API 回退亦失败: {api_err}）")),
+    }
+}
+
+#[tauri::command]
 pub async fn download_update_package(
     app: tauri::AppHandle,
     url: String,
@@ -195,18 +257,17 @@ pub async fn download_update_package(
         .filter(|s| !s.is_empty())
         .ok_or_else(|| "无效的文件名".to_string())?;
 
-    let target_dir: PathBuf = app
-        .path()
-        .download_dir()
-        .or_else(|_| app.path().app_cache_dir())
-        .unwrap_or_else(|_| std::env::temp_dir());
-
-    tokio::fs::create_dir_all(&target_dir)
-        .await
-        .map_err(|e| format!("创建下载目录失败: {e}"))?;
-
-    let dest_path = target_dir.join(&safe_name);
-    let tmp_path = target_dir.join(format!("{safe_name}.downloading"));
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(p) = app.path().download_dir() {
+        candidates.push(p);
+    }
+    if let Ok(p) = app.path().app_cache_dir() {
+        candidates.push(p);
+    }
+    if let Ok(p) = app.path().app_data_dir() {
+        candidates.push(p);
+    }
+    candidates.push(std::env::temp_dir());
 
     let client = build_http_client()?;
     let mut resp = client
@@ -220,9 +281,26 @@ pub async fn download_update_package(
     }
 
     let total = resp.content_length();
-    let mut file = tokio::fs::File::create(&tmp_path)
-        .await
-        .map_err(|e| format!("创建临时文件失败: {e}"))?;
+    let mut chosen_paths: Option<(PathBuf, PathBuf, tokio::fs::File)> = None;
+    let mut last_fs_err = String::new();
+    for dir in candidates {
+        if let Err(e) = tokio::fs::create_dir_all(&dir).await {
+            last_fs_err = format!("创建下载目录失败: {e}");
+            continue;
+        }
+        let d_path = dir.join(&safe_name);
+        let t_path = dir.join(format!("{safe_name}.downloading"));
+        match tokio::fs::File::create(&t_path).await {
+            Ok(f) => {
+                chosen_paths = Some((d_path, t_path, f));
+                break;
+            }
+            Err(e) => {
+                last_fs_err = format!("创建临时文件失败: {e}");
+            }
+        }
+    }
+    let (dest_path, tmp_path, mut file) = chosen_paths.ok_or(last_fs_err)?;
 
     use tokio::io::AsyncWriteExt;
     let mut downloaded: u64 = 0;

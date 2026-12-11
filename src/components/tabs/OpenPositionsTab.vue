@@ -1,16 +1,16 @@
 <template>
   <div class="space-y-2.5 sm:space-y-4">
     <!-- 持仓数据表格面板 -->
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-[16px] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none dark:border dark:border-white/[0.08] overflow-hidden">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700 overflow-hidden">
       <!-- 表格 Header 统计行与搜索框 -->
-      <div class="p-2.5 sm:p-3.5 bg-[#F2F2F7]/50 dark:bg-[#1C1C1E] border-b-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+      <div class="p-2.5 sm:p-3.5 bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200/80 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
         <!-- 搜索股票代码检索框 -->
         <div class="relative w-full lg:w-52 xl:w-64 shrink-0">
           <input
             type="text"
             v-model="searchSymbol"
             placeholder="搜索代码"
-            class="w-full text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[10px] pl-8 pr-2.5 py-1.5 text-black dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 transition"
+            class="w-full text-xs bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-2.5 py-1.5 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
           >
           <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

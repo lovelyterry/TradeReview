@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white dark:bg-[#1C1C1E] p-2.5 sm:p-3.5 rounded-[16px] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none dark:border dark:border-white/[0.08]">
+  <div class="bg-white dark:bg-slate-800 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-700 shadow-sm">
     <!-- 过滤器布局 -->
     <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 xl:gap-3">
       <!-- 常用筛选选项 -->
@@ -11,7 +11,7 @@
             v-model="symbolInput"
             @input="debouncedApplyFilters"
             placeholder="搜索代码"
-            class="w-full text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[10px] pl-7 pr-2.5 py-1.5 text-black dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 transition"
+            class="w-full text-xs bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl pl-7 pr-2.5 py-1.5 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
           >
           <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2 text-slate-400">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -39,7 +39,7 @@
           <select
             v-model="filterState.tradeType"
             @change="applyFilters"
-            class="w-full text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[10px] px-2.5 py-1.5 text-black dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 transition appearance-none cursor-pointer pr-7 truncate"
+            class="w-full text-xs bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl px-2.5 py-1.5 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition appearance-none cursor-pointer pr-7 truncate"
           >
             <option value="all">全部分类</option>
             <option v-for="tType in tradeTypeOptions" :key="tType" :value="tType">{{ tType }}</option>
@@ -56,7 +56,7 @@
           <select
             v-model="filterState.account"
             @change="applyFilters"
-            class="w-full text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[10px] px-2.5 py-1.5 text-black dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 transition appearance-none cursor-pointer pr-7 truncate"
+            class="w-full text-xs bg-slate-50 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600 rounded-xl px-2.5 py-1.5 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition appearance-none cursor-pointer pr-7 truncate"
           >
             <option value="all">全部账户</option>
             <option v-for="acc in accountOptions" :key="acc" :value="acc">{{ acc }}</option>
@@ -70,18 +70,18 @@
       </div>
 
       <!-- 右侧/下排：快捷时间 Pills 与 重置按钮组 -->
-      <div class="w-full xl:w-auto flex items-stretch justify-between xl:justify-end gap-2 shrink-0 pt-2 xl:pt-0 border-t-[0.5px] border-black/[0.08] dark:border-white/[0.08] xl:border-t-0">
+      <div class="w-full xl:w-auto flex items-stretch justify-between xl:justify-end gap-2 shrink-0 pt-2 xl:pt-0 border-t border-slate-100 dark:border-slate-700/50 xl:border-t-0">
         <!-- 快捷时间范围 -->
-        <div class="flex flex-wrap sm:flex-nowrap items-center bg-[#767680]/[0.12] dark:bg-[#767680]/[0.28] p-[2px] rounded-[9px] gap-[2px] flex-1 min-w-0 xl:flex-initial">
+        <div class="flex flex-wrap sm:flex-nowrap items-center bg-slate-100/80 dark:bg-slate-700/60 p-0.5 rounded-xl gap-0.5 border border-slate-200/50 dark:border-slate-600/50 flex-1 min-w-0 xl:flex-initial">
           <button
             v-for="btn in quickDateBtns"
             :key="btn.type"
             @click="selectQuickDate(btn.type)"
             :class="[
-              'flex-1 xl:flex-initial text-center px-2 py-1 rounded-[7px] text-[11px] transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 active:scale-[0.97]',
+              'flex-1 xl:flex-initial text-center px-2 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer whitespace-nowrap shrink-0',
               activeQuickDate === btn.type
-                ? 'bg-white dark:bg-[#636366] text-black dark:text-white shadow-[0_2px_5px_rgba(0,0,0,0.10),0_0.5px_1px_rgba(0,0,0,0.06)] dark:shadow-[0_2px_4px_rgba(0,0,0,0.4)] font-semibold'
-                : 'text-[#3C3C43]/65 dark:text-[#EBEBF5]/60 font-normal hover:text-black dark:hover:text-white'
+                ? 'bg-blue-600 text-white shadow-xs font-semibold'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-600'
             ]"
           >
             {{ btn.label }}
@@ -91,7 +91,7 @@
         <!-- 重置按钮 -->
         <button
           @click="onReset"
-          class="px-2.5 py-1 text-xs text-[#6C6C70] dark:text-[#98989F] hover:text-[#007AFF] dark:hover:text-[#0A84FF] bg-[#767680]/[0.10] dark:bg-[#2C2C2E] hover:bg-[#007AFF]/12 rounded-[10px] transition font-medium flex items-center justify-center gap-1 cursor-pointer shrink-0 active:scale-[0.97]"
+          class="px-2.5 py-1 text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 bg-slate-50 dark:bg-slate-700/80 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition font-medium border border-slate-200 dark:border-slate-600 flex items-center justify-center gap-1 cursor-pointer shrink-0"
           title="重置所有过滤器"
         >
           <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
