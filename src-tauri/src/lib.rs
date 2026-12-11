@@ -17,7 +17,7 @@ fn exit_app(app: tauri::AppHandle) {
   app.exit(0);
 }
 
-#[cfg(all(feature = "tauri-app", not(target_os = "android")))]
+#[cfg(all(feature = "tauri-app", not(any(target_os = "android", target_os = "ios"))))]
 fn decode_base64_bytes(input: &str) -> Result<Vec<u8>, String> {
   fn val(b: u8) -> Option<u8> {
     match b {
@@ -56,7 +56,7 @@ fn decode_base64_bytes(input: &str) -> Result<Vec<u8>, String> {
 #[cfg(feature = "tauri-app")]
 #[tauri::command]
 async fn save_exported_image(filename: String, data_base64: String) -> Result<Option<String>, String> {
-  #[cfg(not(target_os = "android"))]
+  #[cfg(not(any(target_os = "android", target_os = "ios")))]
   {
     let bytes = decode_base64_bytes(&data_base64)?;
     let safe_name = if filename.trim().is_empty() {
@@ -78,7 +78,7 @@ async fn save_exported_image(filename: String, data_base64: String) -> Result<Op
     .await
     .map_err(|e| format!("保存任务失败: {e}"))?;
   }
-  #[cfg(target_os = "android")]
+  #[cfg(any(target_os = "android", target_os = "ios"))]
   {
     let _ = (filename, data_base64);
     Err("use_web_fallback".to_string())
