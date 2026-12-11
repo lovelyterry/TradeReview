@@ -194,3 +194,10 @@ pub async fn fetch_stock_net_insider_activity(
 ) -> Result<Option<NetInsiderActivityDto>, String> {
     crate::core::market::fetch_stock_net_insider_activity(client.inner(), symbol).await
 }
+
+#[tauri::command]
+pub async fn fetch_zh_names(
+    symbols: Vec<String>,
+) -> Result<std::collections::HashMap<String, String>, String> {
+    crate::core::market::fetch_zh_names(symbols).await
+}

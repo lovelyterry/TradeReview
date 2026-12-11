@@ -1221,3 +1221,213 @@ pub async fn fetch_stock_net_insider_activity(
             net_shares: n.net_shares,
         }))
 }
+
+static ZH_NAME_CACHE: std::sync::OnceLock<tokio::sync::Mutex<std::collections::HashMap<String, String>>> =
+    std::sync::OnceLock::new();
+static EM_HTTP_CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+
+#[derive(serde::Deserialize)]
+struct EmSuggestResp {
+    #[serde(rename = "QuotationCodeTable")]
+    quotation_code_table: Option<EmSuggestTable>,
+}
+
+#[derive(serde::Deserialize)]
+struct EmSuggestTable {
+    #[serde(rename = "Data")]
+    data: Option<Vec<EmSuggestItem>>,
+}
+
+#[derive(serde::Deserialize)]
+struct EmSuggestItem {
+    #[serde(rename = "Code")]
+    code: Option<String>,
+    #[serde(rename = "Name")]
+    name: Option<String>,
+    #[serde(rename = "MktNum")]
+    mkt_num: Option<String>,
+}
+
+fn contains_cjk(s: &str) -> bool {
+    s.chars().any(|c| ('\u{4E00}'..='\u{9FFF}').contains(&c))
+}
+
+fn build_eastmoney_lookup(sym: &str) -> Option<(String, String, &'static [&'static str])> {
+    if sym.is_empty() {
+        return None;
+    }
+    if let Some((q, code, mkts)) = match sym {
+        "^GSPC" => Some(("SPX", "SPX", &["100"][..])),
+        "^NDX" => Some(("NDX100", "NDX100", &["100"][..])),
+        "^IXIC" => Some(("IXIC", "IXIC", &["100"][..])),
+        "^DJI" => Some(("DJIA", "DJIA", &["100"][..])),
+        "^SOX" => Some(("SOX", "SOX", &["251"][..])),
+        "^HSCE" => Some(("HSCEI", "HSCEI", &["100"][..])),
+        "^TNX" => Some(("US10Y", "US10Y", &["171"][..])),
+        "^TYX" => Some(("US30Y", "US30Y", &["171"][..])),
+        "CNY=X" => Some(("USDCNY", "USDCNYC", &["120"][..])),
+        "JPY=X" => Some(("USDJPY", "USDJPY", &["119"][..])),
+        _ => None,
+    } {
+        return Some((q.to_string(), code.to_string(), mkts));
+    }
+    if let Some(idx) = sym.strip_prefix('^') {
+        return Some((idx.to_string(), idx.to_string(), &["100", "251"]));
+    }
+    if let Some(fut) = sym.strip_suffix("=F") {
+        let code = format!("{fut}00Y");
+        return Some((code.clone(), code, &["101", "102", "103", "104"]));
+    }
+    if let Some(fx) = sym.strip_suffix("=X") {
+        let code = if fx.len() == 3 {
+            format!("USD{fx}")
+        } else {
+            fx.to_string()
+        };
+        return Some((code.clone(), code, &["119", "120"]));
+    }
+    if let Some(base) = sym.strip_suffix(".HK") {
+        let padded = if !base.is_empty() && base.chars().all(|c| c.is_ascii_digit()) {
+            format!("{base:0>5}")
+        } else {
+            base.to_string()
+        };
+        return Some((padded.clone(), padded, &["116"]));
+    }
+    if let Some(base) = sym.strip_suffix(".SS") {
+        return Some((base.to_string(), base.to_string(), &["1"]));
+    }
+    if let Some(base) = sym.strip_suffix(".SZ").or_else(|| sym.strip_suffix(".BJ")) {
+        return Some((base.to_string(), base.to_string(), &["0", "2"]));
+    }
+    if sym.contains('.') {
+        return None;
+    }
+    let query = sym.replace('-', ".");
+    Some((query.clone(), query, &["105", "106", "107"]))
+}
+
+async fn query_eastmoney_zh_name(client: &reqwest::Client, sym: &str) -> Result<Option<String>, ()> {
+    let Some((query, expected_code, expected_mkts)) = build_eastmoney_lookup(sym) else {
+        return Ok(None);
+    };
+    let resp = client
+        .get("https://searchapi.eastmoney.com/api/suggest/get")
+        .query(&[
+            ("input", query.as_str()),
+            ("type", "14"),
+            ("token", "D43BF722C8E33BDC906FB84D85E726E1"),
+            ("count", "8"),
+        ])
+        .send()
+        .await
+        .map_err(|_| ())?;
+    if !resp.status().is_success() {
+        return Err(());
+    }
+    let body: EmSuggestResp = resp.json().await.map_err(|_| ())?;
+    let Some(items) = body.quotation_code_table.and_then(|t| t.data) else {
+        return Ok(None);
+    };
+    for item in items {
+        let code = item.code.as_deref().unwrap_or("").trim();
+        let mkt = item.mkt_num.as_deref().unwrap_or("").trim();
+        let name = item.name.as_deref().unwrap_or("").trim();
+        if code.eq_ignore_ascii_case(&expected_code)
+            && expected_mkts.contains(&mkt)
+            && !name.is_empty()
+            && contains_cjk(name)
+        {
+            return Ok(Some(name.to_string()));
+        }
+    }
+    Ok(None)
+}
+
+/// Fetch Chinese stock names via Eastmoney dictionary only (no prices/quotes), with in-memory cache.
+pub async fn fetch_zh_names(
+    symbols: Vec<String>,
+) -> Result<std::collections::HashMap<String, String>, String> {
+    let cache = ZH_NAME_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+    let client = EM_HTTP_CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(4))
+            .user_agent("Mozilla/5.0")
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new())
+    });
+
+    let mut clean_syms: Vec<String> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for raw in symbols {
+        let s = raw.trim().to_uppercase();
+        if !s.is_empty() && seen.insert(s.clone()) {
+            clean_syms.push(s);
+        }
+    }
+    clean_syms.truncate(80);
+
+    let mut result = std::collections::HashMap::new();
+    let mut missing = Vec::new();
+    {
+        let guard = cache.lock().await;
+        for sym in &clean_syms {
+            if let Some(name) = guard.get(sym) {
+                if !name.is_empty() {
+                    result.insert(sym.clone(), name.clone());
+                }
+            } else if build_eastmoney_lookup(sym).is_some() {
+                missing.push(sym.clone());
+            }
+        }
+    }
+
+    if missing.is_empty() {
+        return Ok(result);
+    }
+
+    let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(6));
+    let mut join_set = tokio::task::JoinSet::new();
+    for sym in missing {
+        let permit_sem = sem.clone();
+        let http = client.clone();
+        join_set.spawn(async move {
+            let _permit = permit_sem.acquire_owned().await.ok();
+            let zh = query_eastmoney_zh_name(&http, &sym).await;
+            (sym, zh)
+        });
+    }
+
+    let mut newly_resolved = Vec::new();
+    while let Some(joined) = join_set.join_next().await {
+        if let Ok((sym, Ok(zh_opt))) = joined {
+            match zh_opt {
+                Some(name) => {
+                    result.insert(sym.clone(), name.clone());
+                    newly_resolved.push((sym, name));
+                }
+                None => {
+                    // 负缓存：上游明确无匹配中文名，避免重复发外部 HTTP 请求
+                    newly_resolved.push((sym, String::new()));
+                }
+            }
+        }
+    }
+
+    if !newly_resolved.is_empty() {
+        const MAX_ZH_CACHE_ENTRIES: usize = 5000;
+        let mut guard = cache.lock().await;
+        if guard.len() + newly_resolved.len() > MAX_ZH_CACHE_ENTRIES {
+            // 优先清理负缓存条目，仍超限则重置缓存防止内存无限增长
+            guard.retain(|_, v| !v.is_empty());
+            if guard.len() + newly_resolved.len() > MAX_ZH_CACHE_ENTRIES {
+                guard.clear();
+            }
+        }
+        for (sym, name) in newly_resolved {
+            guard.insert(sym, name);
+        }
+    }
+
+    Ok(result)
+}

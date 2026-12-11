@@ -661,6 +661,24 @@ export function calcFactorSnapshotAt(
   }
 
   if (len >= 21) {
+    const dtSamples: number[] = [];
+    for (let i = Math.max(1, len - 20); i < len; i++) {
+      const t1 = Date.parse(candles[i - 1].date.replace(' ', 'T'));
+      const t2 = Date.parse(candles[i].date.replace(' ', 'T'));
+      if (Number.isFinite(t1) && Number.isFinite(t2) && t2 > t1) {
+        dtSamples.push(t2 - t1);
+      }
+    }
+    let annPeriods = 252;
+    if (dtSamples.length >= 3) {
+      dtSamples.sort((a, b) => a - b);
+      const medianMs = dtSamples[Math.floor(dtSamples.length / 2)];
+      if (medianMs >= 20 * 86400e3) annPeriods = 12;
+      else if (medianMs >= 4 * 86400e3) annPeriods = 52;
+      else if (medianMs >= 12 * 3600e3) annPeriods = 252;
+      else annPeriods = 252 * Math.max(1, Math.round((6.5 * 3600e3) / medianMs));
+    }
+
     const logRets: number[] = [];
     for (let i = len - 20; i < len; i++) {
       if (close[i - 1] > 0 && close[i] > 0) {
@@ -670,11 +688,11 @@ export function calcFactorSnapshotAt(
     if (logRets.length >= 10) {
       const mRet = logRets.reduce((a, b) => a + b, 0) / logRets.length;
       const vRet = logRets.reduce((a, b) => a + (b - mRet) ** 2, 0) / (logRets.length - 1);
-      hv20 = Math.sqrt(vRet * 252) * 100;
+      hv20 = Math.sqrt(vRet * annPeriods) * 100;
       const negRets = logRets.filter(r => r < 0);
       if (negRets.length >= 2) {
         const downVar = negRets.reduce((a, b) => a + b * b, 0) / logRets.length;
-        downsideVol20 = Math.sqrt(downVar * 252) * 100;
+        downsideVol20 = Math.sqrt(downVar * annPeriods) * 100;
       }
     }
   }
@@ -966,23 +984,40 @@ export function calcRelativeStrength(
     return { alpha20: null, betaBench20: null, corrBench20: null };
   }
 
-  const benchMap = new Map<string, number>();
-  for (let i = 1; i < bench.length; i++) {
-    if (bench[i - 1].close > 0) {
-      benchMap.set(bench[i].date.slice(0, 10), (bench[i].close - bench[i - 1].close) / bench[i - 1].close);
+  // 分时/盘中 K 线存在同一天多根柱子，无法与日频基准做日收益率回归
+  const recentDays = new Set<string>();
+  const recentCheckStart = Math.max(0, stock.length - 21);
+  for (let i = recentCheckStart; i < stock.length; i++) {
+    const day = stock[i].date.slice(0, 10);
+    if (recentDays.has(day)) {
+      return { alpha20: null, betaBench20: null, corrBench20: null };
+    }
+    recentDays.add(day);
+  }
+
+  // 先按共同交易日内连接收盘价，再计算相邻共同日期之间的同周期收益率，避免跨市场休市日错配
+  const benchCloseMap = new Map<string, number>();
+  for (let i = 0; i < bench.length; i++) {
+    if (bench[i].close > 0) {
+      benchCloseMap.set(bench[i].date.slice(0, 10), bench[i].close);
     }
   }
 
+  const aligned: { s: number; b: number }[] = [];
+  for (let i = 0; i < stock.length; i++) {
+    const day = stock[i].date.slice(0, 10);
+    const bClose = benchCloseMap.get(day);
+    if (bClose != null && stock[i].close > 0) {
+      aligned.push({ s: stock[i].close, b: bClose });
+    }
+  }
+
+  const windowAligned = aligned.slice(-21);
   const sRets: number[] = [];
   const bRets: number[] = [];
-  const sliceStart = Math.max(1, stock.length - 20);
-  for (let i = sliceStart; i < stock.length; i++) {
-    const day = stock[i].date.slice(0, 10);
-    const bRet = benchMap.get(day);
-    if (bRet != null && stock[i - 1].close > 0) {
-      sRets.push((stock[i].close - stock[i - 1].close) / stock[i - 1].close);
-      bRets.push(bRet);
-    }
+  for (let i = 1; i < windowAligned.length; i++) {
+    sRets.push((windowAligned[i].s - windowAligned[i - 1].s) / windowAligned[i - 1].s);
+    bRets.push((windowAligned[i].b - windowAligned[i - 1].b) / windowAligned[i - 1].b);
   }
 
   let alpha20: number | null = null;
@@ -1027,7 +1062,20 @@ export function calcPortfolioRiskMetrics(
   }
 
   const hasDeposits = Array.isArray(dailyNetDeposits) && dailyNetDeposits.length === dailyPnls.length;
-  let equity = hasDeposits ? 0 : baseCapital;
+  let equity = baseCapital;
+  if (hasDeposits) {
+    const firstPosDepIdx = dailyNetDeposits.findIndex(d => d > 0);
+    const hasPnlBeforeFirstDep =
+      firstPosDepIdx < 0 ||
+      dailyPnls.slice(0, firstPosDepIdx).some(p => Math.abs(p) > 1e-6);
+    if (hasPnlBeforeFirstDep) {
+      const windowNetDep = dailyNetDeposits.reduce((a, b) => a + b, 0);
+      const inferredStart = baseCapital - windowNetDep;
+      equity = inferredStart > 0 ? inferredStart : baseCapital;
+    } else {
+      equity = 0;
+    }
+  }
   let cumPnl = 0;
   let peakPnl = 0;
   let maxDdAmt = 0;
@@ -1040,7 +1088,8 @@ export function calcPortfolioRiskMetrics(
   for (let i = 0; i < dailyPnls.length; i++) {
     const pnl = dailyPnls[i];
     const dep = hasDeposits ? dailyNetDeposits[i] : 0;
-    const capitalBase = Math.max(0, equity + dep);
+    // 入金按期初生效、取款按期末生效，避免当日大额取款把分母压小导致收益率失真
+    const capitalBase = Math.max(0, equity + Math.max(0, dep));
     equity = equity + dep + pnl;
 
     if (capitalBase > 0) {

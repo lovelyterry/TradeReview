@@ -1,17 +1,17 @@
 <template>
   <div class="space-y-2.5 sm:space-y-4">
     <!-- 交易明细数据表格面板 -->
-    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700 overflow-hidden">
+    <div class="bg-white dark:bg-[#1C1C1E] rounded-[16px] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none dark:border dark:border-white/[0.08] overflow-hidden">
       <!-- 表格 Header 统计行 -->
-      <div class="p-2.5 sm:p-3.5 bg-slate-50/40 dark:bg-slate-900/40 border-b border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
-        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+      <div class="p-2.5 sm:p-3.5 bg-[#F2F2F7]/50 dark:bg-[#1C1C1E] border-b-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A] flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-[#6C6C70] dark:text-[#98989F] shrink-0">
           交易明细
         </span>
         <div class="flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0">
-          <span class="text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-mono-num border border-slate-200 dark:border-slate-700 whitespace-nowrap">
+          <span class="text-[11px] sm:text-xs font-semibold px-2.5 py-1 bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-black dark:text-white rounded-[9px] font-mono-num whitespace-nowrap">
             共 {{ uniqueSymbolCount }} 标的
           </span>
-          <span class="text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-mono-num border border-slate-200 dark:border-slate-700 whitespace-nowrap">
+          <span class="text-[11px] sm:text-xs font-semibold px-2.5 py-1 bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-black dark:text-white rounded-[9px] font-mono-num whitespace-nowrap">
             共 {{ displayTransactions.length }} 笔
           </span>
         </div>

@@ -20,8 +20,18 @@ export function isNonSecuritiesItem(sym: string | null): boolean {
   // 1. 过滤标准外汇现金兑换对 (例如 USD.CNH, CNH.USD, EUR.USD 等)
   if (FX_PAIR_REGEX.test(s)) return true;
 
-  // 2. 过滤外汇折算损益 (FX Translations P&L)
-  if (s.includes('FX') || s.includes('TRANSLATION')) return true;
+  // 2. 过滤外汇折算损益 (FX Translations P&L / FX CONV 等)，避免误杀 FXI/FXE/FXY 等合法 ETF
+  if (
+    s.includes('TRANSLATION') ||
+    s === 'FX' ||
+    s === 'FOREX' ||
+    s.startsWith('FX ') ||
+    s.startsWith('FX.') ||
+    s.startsWith('FX_') ||
+    s.includes(' FX')
+  ) {
+    return true;
+  }
 
   // 3. 过滤出入金、转账、启动付款、利息与各种管理费
   return NON_SEC_PATTERNS.some(p => s.includes(p));
@@ -53,8 +63,10 @@ export const TRADE_TYPE_MAP: Record<string, string> = {
   'Exercised': '行权',
   'Split': '拆股',
   'Dividend': '股息',
+  'Dividends': '股息',
   'Withholding Tax': '外国预扣税',
   'Payment In Lieu': '替代支付',
+  'Payment in Lieu': '替代支付',
   'Credit Interest': '贷方利息',
   'Debit Interest': '借方利息',
   'Deposit': '存款',

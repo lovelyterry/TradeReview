@@ -26,7 +26,7 @@ const STORAGE_KEY_MAIN_IND = 'ibkr_chart_main_indicator';
 const STORAGE_KEY_SUB_IND = 'ibkr_chart_sub_indicator';
 
 const chartScaleMode = ref<ChartScaleMode>(
-  localStorage.getItem(STORAGE_KEY_SCALE_MODE) === 'log' ? 'log' : 'default'
+  localStorage.getItem(STORAGE_KEY_SCALE_MODE) === 'default' ? 'default' : 'log'
 );
 function loadInitialAdjustMode(): ChartAdjustMode {
   const saved = localStorage.getItem(STORAGE_KEY_ADJUST_MODE);

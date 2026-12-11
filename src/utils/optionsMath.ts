@@ -672,13 +672,16 @@ export function calcBlackScholesPrice(params: {
   if (!Number.isFinite(spot) || spot <= 0 || !Number.isFinite(strike) || strike <= 0) {
     return 0;
   }
-  if (timeYears <= 1e-6 || iv <= 1e-4) {
+  if (timeYears <= 1e-6) {
     return Math.max(0, isCall ? spot - strike : strike - spot);
+  }
+  const disc = Math.exp(-riskFreeRate * timeYears);
+  if (iv <= 1e-4) {
+    return Math.max(0, isCall ? spot - strike * disc : strike * disc - spot);
   }
   const sqrtT = Math.sqrt(timeYears);
   const d1 = (Math.log(spot / strike) + (riskFreeRate + 0.5 * iv * iv) * timeYears) / (iv * sqrtT);
   const d2 = d1 - iv * sqrtT;
-  const disc = Math.exp(-riskFreeRate * timeYears);
   if (isCall) {
     return Math.max(0, spot * normCdf(d1) - strike * disc * normCdf(d2));
   }
@@ -1158,7 +1161,7 @@ export function calcMultiLegPayoff(
   // 右尾斜率（正股 + Call 净头寸）决定上限是否无限
   const netCallSlope =
     stockShares / 100 + legInfos.reduce((s, l) => s + (l.isCall ? l.dir * l.qty : 0), 0);
-  const samplePoints = [0.001, ...legInfos.map((l) => l.strike), ...prices];
+  const samplePoints = [0, ...legInfos.map((l) => l.strike), ...prices];
   const sampleVals = samplePoints.map(evalExpiry);
   const finiteMax = Math.max(...sampleVals);
   const finiteMin = Math.min(...sampleVals);

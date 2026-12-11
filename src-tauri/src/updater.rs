@@ -65,6 +65,53 @@ pub fn get_app_runtime_info(app: tauri::AppHandle) -> AppRuntimeInfo {
     }
 }
 
+fn parse_human_size_to_bytes(text: &str) -> Option<u64> {
+    let trimmed = text.trim();
+    let mut num_end = 0;
+    for (idx, ch) in trimmed.char_indices() {
+        if ch.is_ascii_digit() || ch == '.' {
+            num_end = idx + ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    if num_end == 0 {
+        return None;
+    }
+    let val: f64 = trimmed[..num_end].parse().ok()?;
+    if !val.is_finite() || val <= 0.0 {
+        return None;
+    }
+    let unit = trimmed[num_end..].trim().to_ascii_uppercase();
+    let mult = match unit.as_str() {
+        "B" | "BYTES" => 1.0,
+        "KB" | "KIB" => 1024.0,
+        "MB" | "MIB" => 1024.0 * 1024.0,
+        "GB" | "GIB" => 1024.0 * 1024.0 * 1024.0,
+        _ => return None,
+    };
+    Some((val * mult).round() as u64)
+}
+
+fn extract_asset_size_from_html_tail(after_href: &str) -> u64 {
+    let li_end = after_href.find("</li>").unwrap_or_else(|| after_href.len().min(800));
+    let raw_slice = &after_href[..li_end];
+    let after_anchor = raw_slice.find("</a>").map(|i| i + 4).unwrap_or(0);
+    let slice = &raw_slice[after_anchor..];
+    let mut pos = 0;
+    while let Some(gt) = slice[pos..].find('>') {
+        let start = pos + gt + 1;
+        let rest = &slice[start..];
+        let lt = rest.find('<').unwrap_or(rest.len());
+        let segment = rest[..lt].trim();
+        if let Some(bytes) = parse_human_size_to_bytes(segment) {
+            return bytes;
+        }
+        pos = start + lt;
+    }
+    0
+}
+
 #[tauri::command]
 pub async fn check_github_release() -> Result<ReleaseInfo, String> {
     let client = build_http_client()?;
@@ -113,9 +160,10 @@ pub async fn check_github_release() -> Result<ReleaseInfo, String> {
         if seen.insert(rel_path.to_string()) {
             if let Some(name) = rel_path.rsplit('/').next() {
                 if !name.is_empty() {
+                    let size = extract_asset_size_from_html_tail(&after[end..]);
                     assets.push(ReleaseAssetInfo {
                         name: name.to_string(),
-                        size: 0,
+                        size,
                         download_url: format!("https://github.com{rel_path}"),
                     });
                 }

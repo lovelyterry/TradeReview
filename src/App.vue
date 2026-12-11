@@ -60,7 +60,7 @@
 
                 <div>
                   <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors flex items-center gap-2 justify-center sm:justify-start">
-                    <span>选择或拖拽 IBKR CSV 账单</span>
+                    <span>选择或拖拽 IBKR 交割单</span>
                   </h3>
                 </div>
               </div>

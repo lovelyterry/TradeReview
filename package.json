@@ -1,7 +1,7 @@
 {
   "name": "ibkr-ledger",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,7 @@
     "@tauri-apps/api": "^2.13.0",
     "echarts": "^5.5.0",
     "fast-technical-indicators": "^1.1.6",
+    "html-to-image": "^1.11.13",
     "papaparse": "^5.4.1",
     "vue": "^3.4.21"
   },

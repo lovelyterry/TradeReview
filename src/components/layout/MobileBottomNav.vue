@@ -1,6 +1,6 @@
 <template>
   <nav
-    class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-700/80"
+    class="mobile-bottom-nav lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/85 dark:bg-[#1C1C1E]/88 backdrop-blur-xl border-t-[0.5px] border-[#C6C6C8]/60 dark:border-[#38383A]"
     style="padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-bottom, 0px));"
   >
     <div class="grid grid-cols-6 h-14">
@@ -9,15 +9,15 @@
         :key="item.id"
         @click="switchTab(item.id)"
         :class="[
-          'flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition cursor-pointer relative',
+          'flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition cursor-pointer relative active:scale-[0.95]',
           activeTab === item.id
-            ? 'text-blue-600 dark:text-blue-400 font-semibold'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            ? 'text-[#007AFF] dark:text-[#0A84FF] font-semibold'
+            : 'text-[#8E8E93] hover:text-black dark:hover:text-white'
         ]"
       >
         <span
           v-if="activeTab === item.id"
-          class="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-[2.5px] rounded-b-full bg-blue-600 dark:bg-blue-400"
+          class="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-[2.5px] rounded-b-full bg-[#007AFF] dark:bg-[#0A84FF]"
         ></span>
 
         <svg v-if="item.id === 'market'" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

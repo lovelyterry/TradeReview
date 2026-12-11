@@ -32,7 +32,7 @@
           type="text"
           placeholder="快搜看盘标的：NVDA / 0700.HK"
           title="输入标的代码直接跳转至个股看盘"
-          class="w-full text-xs bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+          class="w-full text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[10px] pl-8 pr-3 py-1.5 text-black dark:text-white placeholder-[#8E8E93] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 transition"
         />
         <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -41,7 +41,7 @@
 
       <div
         v-if="globalResults.length > 0"
-        class="absolute left-0 right-0 top-9 z-40 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/60"
+        class="absolute left-0 right-0 top-9 z-40 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.1] rounded-[16px] shadow-[0_12px_36px_rgba(0,0,0,0.18)] max-h-64 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.06]"
       >
         <button
           v-for="item in globalResults"
@@ -60,15 +60,33 @@
       </div>
     </div>
 
-    <!-- 右侧：筛选按钮（账单页专属） -->
-    <div v-if="showFilterButton" class="flex items-center shrink-0">
+    <!-- 右侧：导出按钮（交易复盘页） + 筛选按钮（账单页专属） -->
+    <div v-if="showFilterButton" class="flex items-center gap-2 shrink-0">
+      <button
+        v-if="showExportButton"
+        type="button"
+        :disabled="isExportingDashboard"
+        @click="handleExportDashboard"
+        class="px-2.5 py-1.5 rounded-[10px] text-xs font-medium transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.97] bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-black dark:text-white hover:bg-[#007AFF]/12 hover:text-[#007AFF] dark:hover:text-[#0A84FF] disabled:opacity-50 disabled:cursor-wait"
+        title="导出交易复盘图表 (PNG)"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+        </svg>
+        <span>导出</span>
+      </button>
+
       <button
         @click="$emit('toggle-filter')"
         :class="[
-          'px-2.5 py-1.5 rounded-xl border text-xs font-medium transition flex items-center gap-1.5 shrink-0 cursor-pointer',
+          'px-2.5 py-1.5 rounded-[10px] text-xs font-medium transition flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.97]',
           filterOpen || activeFilterCount > 0
-            ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400'
-            : 'bg-slate-100/90 dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400'
+            ? 'bg-[#007AFF]/12 dark:bg-[#0A84FF]/20 text-[#007AFF] dark:text-[#0A84FF]'
+            : 'bg-[#767680]/[0.10] dark:bg-[#2C2C2E] text-black dark:text-white hover:bg-[#007AFF]/12 hover:text-[#007AFF] dark:hover:text-[#0A84FF]'
         ]"
         title="展开或收起筛选条件"
       >
@@ -99,6 +117,31 @@ defineProps<{
 defineEmits(['toggle-filter']);
 
 const { activeTab, toggleDrawer, toggleSidebarCollapse, switchTab, rawAllTrades, filterState } = useLedger();
+
+const showExportButton = computed(
+  () => rawAllTrades.value.length > 0 && activeTab.value === 'analytics-behavior'
+);
+const isExportingDashboard = ref(false);
+let exportFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+function onExportDashboardDone() {
+  isExportingDashboard.value = false;
+  if (exportFallbackTimer) {
+    clearTimeout(exportFallbackTimer);
+    exportFallbackTimer = null;
+  }
+}
+
+function handleExportDashboard() {
+  if (isExportingDashboard.value) return;
+  isExportingDashboard.value = true;
+  if (exportFallbackTimer) clearTimeout(exportFallbackTimer);
+  exportFallbackTimer = setTimeout(() => {
+    isExportingDashboard.value = false;
+    exportFallbackTimer = null;
+  }, 15000);
+  window.dispatchEvent(new CustomEvent('tradereview:export-dashboard'));
+}
 
 const showFilterButton = computed(
   () =>
@@ -173,11 +216,14 @@ function handleClickOutside(e: MouseEvent) {
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside);
+  window.addEventListener('tradereview:export-dashboard-done', onExportDashboardDone);
 });
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside);
+  window.removeEventListener('tradereview:export-dashboard-done', onExportDashboardDone);
   if (globalSearchTimer) clearTimeout(globalSearchTimer);
+  if (exportFallbackTimer) clearTimeout(exportFallbackTimer);
 });
 
 const tabMap: Record<string, { label: string; icon: string }> = {

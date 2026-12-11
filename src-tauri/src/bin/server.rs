@@ -326,6 +326,10 @@ async fn invoke_command(
             let args: MultiHistoryArgs = parse_args(body)?;
             to_json(screener::fetch_multi_history(client, args.symbols, args.range, args.auto_adjust).await)
         }
+        "fetch_zh_names" => {
+            let args: SymbolsArgs = parse_args(body)?;
+            to_json(market::fetch_zh_names(args.symbols).await)
+        }
         _ => Err(ApiError(
             StatusCode::NOT_FOUND,
             format!("未知命令: {command}"),

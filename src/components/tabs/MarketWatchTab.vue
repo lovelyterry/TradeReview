@@ -1,12 +1,15 @@
 <template>
-  <div class="h-full lg:h-[calc(100dvh-90px)] flex flex-col lg:flex-row gap-2.5 lg:gap-3 overflow-hidden">
+  <div
+    class="h-full lg:h-[calc(100dvh-90px)] flex flex-col lg:flex-row gap-2.5 lg:gap-3 overflow-hidden"
+    :style="{ '--watchlist-w': `${watchlistWidthPx}px` }"
+  >
     <!-- 一级页面（手机端）/ 左侧边栏（桌面端）：富途牛牛风格自选股列表 -->
     <aside
       v-if="!isWatchlistCollapsed || mobileView === 'list'"
       :class="[
         mobileView === 'list' ? 'flex flex-1 min-h-0 w-full' : 'hidden',
-        !isWatchlistCollapsed ? 'lg:flex lg:flex-none lg:w-[clamp(272px,22vw,340px)]' : 'lg:hidden',
-        'shrink-0 bg-white dark:bg-slate-800 sm:rounded-xl sm:shadow-xs sm:border sm:border-slate-200 sm:dark:border-slate-700/80 flex-col overflow-hidden'
+        !isWatchlistCollapsed ? 'lg:flex lg:flex-none lg:w-[var(--watchlist-w)]' : 'lg:hidden',
+        'shrink-0 bg-white dark:bg-[#1C1C1E] sm:rounded-[16px] sm:shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none sm:dark:border sm:dark:border-white/[0.08] flex-col overflow-hidden'
       ]"
     >
       <!-- 搜索框 -->
@@ -19,7 +22,7 @@
             @keydown.esc="searchResults = []"
             type="text"
             placeholder="输入代码/名称搜索..."
-            class="w-full text-xs bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-lg pl-7 pr-2.5 py-1.5 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500 transition"
+            class="w-full text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[10px] pl-7 pr-2.5 py-1.5 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 transition"
           />
           <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -29,7 +32,7 @@
         <!-- 搜索结果下拉 -->
         <div
           v-if="searchResults.length > 0"
-          class="absolute left-2.5 right-2.5 top-10 z-30 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/60"
+          class="absolute left-2.5 right-2.5 top-10 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.1] rounded-[14px] shadow-[0_12px_36px_rgba(0,0,0,0.18)] max-h-64 overflow-y-auto divide-y divide-[#C6C6C8]/35 dark:divide-[#38383A]"
         >
           <button
             v-for="item in searchResults"
@@ -60,7 +63,7 @@
                 : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/60'
             ]"
           >
-            全部 ({{ watchlist.length }})
+            自选 ({{ watchlist.length }})
           </button>
           <button
             v-if="holdingSymbolsSet.size > 0"
@@ -113,7 +116,7 @@
         <div
           v-if="isCatManagerOpen"
           @click.stop
-          class="absolute left-2.5 right-2.5 top-full mt-1 z-30 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2.5 space-y-2 font-normal"
+          class="absolute left-2.5 right-2.5 top-full mt-1 z-30 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.1] rounded-[14px] shadow-[0_12px_36px_rgba(0,0,0,0.18)] p-2.5 space-y-2 font-normal"
         >
           <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-200">
             <span>自选分类管理</span>
@@ -132,7 +135,7 @@
               type="text"
               placeholder="输入新分类名..."
               maxlength="16"
-              class="flex-1 min-w-0 text-xs bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+              class="flex-1 min-w-0 text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[9px] px-2 py-1 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25"
             />
             <button
               type="button"
@@ -238,6 +241,10 @@
           :key="sym"
           @click="onWatchlistRowClick(sym)"
           @contextmenu.prevent="openRowContextMenu(sym, $event)"
+          @mousedown="onRowMouseDown(sym, $event)"
+          @mousemove="onRowMouseMove($event)"
+          @mouseup="clearLongPressTimer"
+          @mouseleave="clearLongPressTimer"
           @touchstart.passive="onRowTouchStart(sym, $event)"
           @touchmove.passive="onRowTouchMove($event)"
           @touchend="onRowTouchEnd"
@@ -279,56 +286,26 @@
                 &times;
               </button>
             </div>
-            <!-- 桌面端悬停快速删除按钮（持仓分组视图不显示） -->
-            <button
-              v-if="watchlistGroup !== 'holding' && isInWatchlist(sym)"
-              type="button"
-              @click.stop="confirmDeleteWatchlistSymbol(sym)"
-              @pointerdown.stop
-              @touchstart.stop
-              class="hidden lg:group-hover:flex items-center justify-center absolute top-1 right-1 z-20 w-4 h-4 rounded-full bg-slate-200/95 dark:bg-slate-600 text-slate-500 dark:text-slate-200 hover:bg-rose-500 hover:text-white text-[11px] leading-none shadow-sm cursor-pointer transition"
-              title="从自选股移除"
-              aria-label="从自选股移除"
-            >
-              &times;
-            </button>
-          <!-- 左列：地区标 + 股票名称（主） / 代码 + 持仓标（副） -->
+          <!-- 左列：地区标 + 代码（主） / 股票名称 + 持仓标（副） -->
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="px-1 py-px rounded-[3px] bg-blue-500/90 text-white text-[9px] font-bold font-mono leading-tight shrink-0">
                 {{ (quotesMap[sym]?.currency || 'USD').slice(0, 2) }}
               </span>
-              <span class="text-[13px] lg:text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {{ quotesMap[sym]?.name || sym }}
+              <span class="text-[13px] lg:text-xs font-semibold font-mono text-slate-900 dark:text-slate-100 truncate">
+                {{ sym }}
               </span>
             </div>
             <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
-              <span class="text-[11px] text-slate-400 font-mono truncate">{{ sym }}</span>
+              <AutoFitText
+                :text="getSymbolDisplayName(sym)"
+                class="text-[11px] text-slate-400 flex-1 min-w-0"
+              />
               <span
                 v-if="isPinnedInWatchlist(sym)"
                 class="px-1 py-px rounded text-[9px] font-semibold bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 shrink-0"
               >
                 顶
-              </span>
-              <span
-                v-if="isHoldingSymbol(sym)"
-                class="px-1 py-px rounded text-[9px] font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 shrink-0"
-              >
-                持
-              </span>
-              <span
-                v-if="quantFactorsEnabled && watchlistFactorMap[sym]?.quantScore != null"
-                :class="[
-                  'px-1 py-px rounded text-[9px] font-mono-num font-bold shrink-0',
-                  watchlistFactorMap[sym].quantScore! >= 65
-                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                    : watchlistFactorMap[sym].quantScore! <= 35
-                      ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                ]"
-                :title="`量化评分 ${watchlistFactorMap[sym].quantScore} · RSI ${watchlistFactorMap[sym].rsi14?.toFixed(0) ?? '-'}`"
-              >
-                {{ watchlistFactorMap[sym].quantScore }}分
               </span>
             </div>
           </div>
@@ -409,15 +386,33 @@
       </div>
     </aside>
 
+    <!-- 桌面端左右拖动调整自选列表宽度手柄 -->
+    <div
+      v-if="!isWatchlistCollapsed"
+      @mousedown.prevent="startWatchlistResize"
+      @dblclick="resetWatchlistWidth"
+      title="左右拖动调整列表宽度（双击恢复默认）"
+      class="hidden lg:flex items-center justify-center w-2 -mx-1 cursor-col-resize group select-none shrink-0 z-10"
+    >
+      <div
+        :class="[
+          'w-0.5 h-10 rounded-full transition-colors',
+          isResizingWatchlist
+            ? 'bg-blue-500 h-16'
+            : 'bg-slate-200 dark:bg-slate-700 group-hover:bg-blue-400 dark:group-hover:bg-blue-500'
+        ]"
+      ></div>
+    </div>
+
     <!-- 二级页面（手机端）/ 右侧工作区（桌面端）：富途牛牛个股详情 -->
     <main
       :class="[
         mobileView === 'detail' ? 'flex min-h-0' : 'hidden lg:flex lg:min-h-0',
-        'flex-1 min-w-0 bg-white dark:bg-slate-800 sm:rounded-xl sm:shadow-xs sm:border sm:border-slate-200 sm:dark:border-slate-700/80 flex-col overflow-hidden'
+        'flex-1 min-w-0 bg-white dark:bg-[#1C1C1E] sm:rounded-[16px] sm:shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none sm:dark:border sm:dark:border-white/[0.08] flex-col overflow-hidden'
       ]"
     >
       <!-- 顶部报价头：富途经典高密度个股行情条 -->
-      <div class="px-3 sm:px-5 py-2 sm:py-2.5 bg-slate-50/60 dark:bg-slate-900/30 border-b border-slate-200 dark:border-slate-700/80 space-y-2">
+      <div class="px-3 sm:px-5 py-2 sm:py-2.5 bg-[#F2F2F7]/60 dark:bg-black/30 border-b-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A] space-y-2">
         <!-- 第一行：返回/代码/状态与右侧操作按钮（手机端名称单独一行截断，避免挤压） -->
         <div class="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
           <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
@@ -441,9 +436,11 @@
             <div class="min-w-0 flex-1">
               <div class="flex items-center sm:items-baseline gap-1.5 sm:gap-2 min-w-0">
                 <h2 class="text-base sm:text-xl font-extrabold font-mono text-slate-900 dark:text-white tracking-tight shrink-0">{{ activeSymbol }}</h2>
-                <span v-if="fundamentals?.name" class="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 truncate max-w-[300px]">
-                  {{ fundamentals.name }}
-                </span>
+                <AutoFitText
+                  v-if="getSymbolDisplayName(activeSymbol, fundamentals?.name) !== activeSymbol"
+                  :text="getSymbolDisplayName(activeSymbol, fundamentals?.name)"
+                  class="hidden sm:block text-xs text-slate-500 dark:text-slate-400 min-w-0 max-w-[360px]"
+                />
                 <span v-if="historyMeta?.timezone" class="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-slate-500 dark:text-slate-300 shrink-0" title="交易所时区">
                   {{ historyMeta.timezone }}
                 </span>
@@ -454,9 +451,11 @@
                   {{ marketStateInfo.label }}
                 </span>
               </div>
-              <div v-if="fundamentals?.name" class="sm:hidden text-[11px] text-slate-500 dark:text-slate-400 truncate leading-tight">
-                {{ fundamentals.name }}
-              </div>
+              <AutoFitText
+                v-if="getSymbolDisplayName(activeSymbol, fundamentals?.name) !== activeSymbol"
+                :text="getSymbolDisplayName(activeSymbol, fundamentals?.name)"
+                class="sm:hidden text-[11px] text-slate-500 dark:text-slate-400 leading-tight"
+              />
             </div>
           </div>
 
@@ -508,7 +507,7 @@
               <div
                 v-if="isDetailCatOpen"
                 @click.stop
-                class="absolute right-0 top-full mt-1.5 z-40 w-56 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-2.5 space-y-2"
+                class="absolute right-0 top-full mt-1.5 z-40 w-56 bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.1] rounded-[14px] shadow-[0_12px_36px_rgba(0,0,0,0.18)] p-2.5 space-y-2"
               >
                 <div class="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center justify-between">
                   <span>自选与分类 · {{ activeSymbol }}</span>
@@ -548,7 +547,7 @@
                     type="text"
                     placeholder="新分类名..."
                     maxlength="16"
-                    class="flex-1 min-w-0 text-xs bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                    class="flex-1 min-w-0 text-xs bg-[#767680]/[0.10] dark:bg-[#2C2C2E] border-0 rounded-[9px] px-2 py-1 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25"
                   />
                   <button
                     type="button"
@@ -658,7 +657,7 @@
       </div>
 
       <!-- 底部下划线子导航 -->
-      <div class="px-2.5 sm:px-5 border-b border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 flex items-center justify-between gap-4">
+      <div class="px-2.5 sm:px-5 border-b-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A] bg-white dark:bg-[#1C1C1E] flex items-center justify-between gap-4">
         <div class="w-full flex items-center justify-between gap-2 overflow-x-auto no-scrollbar text-xs font-semibold">
           <button
             v-for="tab in subTabs"
@@ -805,7 +804,7 @@
           <Teleport to="body" :disabled="!isChartFullscreen">
             <div
               :class="isChartFullscreen
-                ? 'fixed inset-0 z-[200] bg-white dark:bg-slate-900 p-2 sm:p-5 flex flex-col'
+                ? 'fixed inset-0 z-[200] bg-white dark:bg-black p-2 sm:p-5 flex flex-col'
                 : (subIndicator !== 'none' && subIndicator !== 'vol'
                     ? 'flex-1 min-h-[clamp(340px,52dvh,460px)] sm:min-h-[clamp(280px,44dvh,420px)] flex flex-col'
                     : 'flex-1 min-h-[clamp(290px,45dvh,410px)] sm:min-h-[clamp(240px,40dvh,380px)] flex flex-col')"
@@ -900,7 +899,7 @@
           <!-- 量化因子快照面板 (基于 fast-technical-indicators + Alpha158 单股量价因子) -->
           <div
             v-if="quantFactorsEnabled && activeFactorSnapshot && !isIntradayRange"
-            class="mt-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/35 px-3 py-2.5 space-y-2"
+            class="mt-2.5 rounded-[14px] border border-black/[0.05] dark:border-white/[0.08] bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/45 px-3 py-2.5 space-y-2"
           >
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
@@ -940,97 +939,97 @@
             </div>
 
             <div class="flex flex-col lg:flex-row lg:items-center gap-3">
-              <div class="flex-1 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-2 text-[11px] font-mono-num">
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">RSI(14)</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">{{ activeFactorSnapshot.rsi14 != null ? activeFactorSnapshot.rsi14.toFixed(1) : '-' }}</div>
+              <div class="flex-1 flex flex-wrap gap-1.5 sm:gap-2 text-[11px] font-mono-num min-w-0">
+                <div class="flex-1 min-w-[100px] sm:min-w-[112px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">RSI(14)</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ activeFactorSnapshot.rsi14 != null ? activeFactorSnapshot.rsi14.toFixed(1) : '-' }}</div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">MA20偏离</div>
-                  <div :class="['font-bold', (activeFactorSnapshot.bias20 ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
+                <div class="flex-1 min-w-[100px] sm:min-w-[112px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">MA20偏离</div>
+                  <div :class="['font-bold whitespace-nowrap', (activeFactorSnapshot.bias20 ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
                     {{ activeFactorSnapshot.bias20 != null ? `${activeFactorSnapshot.bias20 >= 0 ? '+' : ''}${activeFactorSnapshot.bias20.toFixed(2)}%` : '-' }}
                   </div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">Z-Score(20)</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">{{ activeFactorSnapshot.zscore20 != null ? activeFactorSnapshot.zscore20.toFixed(2) + 'σ' : '-' }}</div>
+                <div class="flex-1 min-w-[100px] sm:min-w-[112px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">Z-Score(20)</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ activeFactorSnapshot.zscore20 != null ? activeFactorSnapshot.zscore20.toFixed(2) + 'σ' : '-' }}</div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">NATR / HV20</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">
+                <div class="flex-1 min-w-[108px] sm:min-w-[120px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">NATR / HV20</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                     {{ activeFactorSnapshot.natr14 != null ? activeFactorSnapshot.natr14.toFixed(1) + '%' : '-' }}
                     <span class="text-slate-400 font-normal">/ {{ activeFactorSnapshot.hv20 != null ? activeFactorSnapshot.hv20.toFixed(0) + '%' : '-' }}</span>
                   </div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">布林 %B</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">{{ activeFactorSnapshot.bbPercentB != null ? (activeFactorSnapshot.bbPercentB * 100).toFixed(0) + '%' : '-' }}</div>
+                <div class="flex-1 min-w-[100px] sm:min-w-[112px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">布林 %B</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ activeFactorSnapshot.bbPercentB != null ? (activeFactorSnapshot.bbPercentB * 100).toFixed(0) + '%' : '-' }}</div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">量比(20)</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">{{ activeFactorSnapshot.volRatio20 != null ? activeFactorSnapshot.volRatio20.toFixed(2) + 'x' : '-' }}</div>
+                <div class="flex-1 min-w-[100px] sm:min-w-[112px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">量比(20)</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ activeFactorSnapshot.volRatio20 != null ? activeFactorSnapshot.volRatio20.toFixed(2) + 'x' : '-' }}</div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">MFI(14)</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">{{ activeFactorSnapshot.mfi14 != null ? activeFactorSnapshot.mfi14.toFixed(1) : '-' }}</div>
+                <div class="flex-1 min-w-[100px] sm:min-w-[112px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">MFI(14)</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ activeFactorSnapshot.mfi14 != null ? activeFactorSnapshot.mfi14.toFixed(1) : '-' }}</div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">量价相关</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">{{ activeFactorSnapshot.pvCorr20 != null ? activeFactorSnapshot.pvCorr20.toFixed(2) : '-' }}</div>
+                <div class="flex-1 min-w-[100px] sm:min-w-[112px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">量价相关</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ activeFactorSnapshot.pvCorr20 != null ? activeFactorSnapshot.pvCorr20.toFixed(2) : '-' }}</div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">20D斜率 / R²</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">
+                <div class="flex-1 min-w-[112px] sm:min-w-[126px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">20D斜率 / R²</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                     {{ activeFactorSnapshot.beta20 != null ? `${activeFactorSnapshot.beta20 >= 0 ? '+' : ''}${activeFactorSnapshot.beta20.toFixed(2)}%` : '-' }}
                     <span class="text-slate-400 font-normal">/ {{ activeFactorSnapshot.rsqr20 != null ? activeFactorSnapshot.rsqr20.toFixed(2) : '-' }}</span>
                   </div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">20D分位 / 涨天</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">
+                <div class="flex-1 min-w-[108px] sm:min-w-[120px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">20D分位 / 涨天</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                     {{ activeFactorSnapshot.rank20 != null ? activeFactorSnapshot.rank20.toFixed(0) + '%' : '-' }}
                     <span class="text-slate-400 font-normal">/ {{ activeFactorSnapshot.cntp20 != null ? activeFactorSnapshot.cntp20.toFixed(0) + '%' : '-' }}</span>
                   </div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">20D回撤 / 下行波动</div>
-                  <div class="font-bold text-rose-600 dark:text-rose-400">
+                <div class="flex-1 min-w-[116px] sm:min-w-[130px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">20D回撤 / 下行波动</div>
+                  <div class="font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
                     {{ activeFactorSnapshot.maxDd20 != null ? activeFactorSnapshot.maxDd20.toFixed(1) + '%' : '-' }}
                     <span class="text-slate-400 font-normal">/ {{ activeFactorSnapshot.downsideVol20 != null ? activeFactorSnapshot.downsideVol20.toFixed(0) + '%' : '-' }}</span>
                   </div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">跑赢SPY (20D)</div>
-                  <div :class="['font-bold', (activeRelStrength.alpha20 ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
+                <div class="flex-1 min-w-[112px] sm:min-w-[124px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">跑赢标普500 (20D)</div>
+                  <div :class="['font-bold whitespace-nowrap', (activeRelStrength.alpha20 ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
                     {{ activeRelStrength.alpha20 != null ? `${activeRelStrength.alpha20 >= 0 ? '+' : ''}${activeRelStrength.alpha20.toFixed(2)}%` : '-' }}
                   </div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">对SPY Beta / 相关</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">
+                <div class="flex-1 min-w-[124px] sm:min-w-[136px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">对标普500 Beta / 相关</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                     {{ activeRelStrength.betaBench20 != null ? activeRelStrength.betaBench20.toFixed(2) : '-' }}
                     <span class="text-slate-400 font-normal">/ {{ activeRelStrength.corrBench20 != null ? activeRelStrength.corrBench20.toFixed(2) : '-' }}</span>
                   </div>
                 </div>
-                <div>
-                  <div class="text-[10px] text-slate-400 font-sans">上/下影线</div>
-                  <div class="font-bold text-slate-700 dark:text-slate-200">
+                <div class="flex-1 min-w-[100px] sm:min-w-[112px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">上/下影线</div>
+                  <div class="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                     {{ activeFactorSnapshot.kup != null ? activeFactorSnapshot.kup.toFixed(1) : '-' }}
                     <span class="text-slate-400 font-normal">/ {{ activeFactorSnapshot.klow != null ? activeFactorSnapshot.klow.toFixed(1) + '%' : '-' }}</span>
                   </div>
                 </div>
-                <div title="基于近120日局部波谷聚类与 Pivot 计算的近期支撑位">
-                  <div class="text-[10px] text-slate-400 font-sans">支撑位</div>
-                  <div class="font-bold text-emerald-600 dark:text-emerald-400">
+                <div title="基于近120日局部波谷聚类与 Pivot 计算的近期支撑位" class="flex-1 min-w-[120px] sm:min-w-[134px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">支撑位</div>
+                  <div class="font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                     {{ activeFactorSnapshot.supportLevel != null ? formatMarketPrice(activeFactorSnapshot.supportLevel, activeQuote?.currency) : '-' }}
                     <span v-if="activeFactorSnapshot.supportDistPct != null" class="text-[10px] text-slate-400 font-normal">
                       ({{ activeFactorSnapshot.supportDistPct.toFixed(1) }}%)
                     </span>
                   </div>
                 </div>
-                <div title="基于近120日局部波峰聚类与 Pivot 计算的近期压力位">
-                  <div class="text-[10px] text-slate-400 font-sans">压力位</div>
-                  <div class="font-bold text-rose-600 dark:text-rose-400">
+                <div title="基于近120日局部波峰聚类与 Pivot 计算的近期压力位" class="flex-1 min-w-[120px] sm:min-w-[134px] px-2.5 py-1.5 rounded-[10px] bg-white dark:bg-[#1C1C1E] border border-black/[0.05] dark:border-white/[0.07]">
+                  <div class="text-[10px] text-slate-400 font-sans truncate">压力位</div>
+                  <div class="font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
                     {{ activeFactorSnapshot.resistanceLevel != null ? formatMarketPrice(activeFactorSnapshot.resistanceLevel, activeQuote?.currency) : '-' }}
                     <span v-if="activeFactorSnapshot.resistanceDistPct != null" class="text-[10px] text-slate-400 font-normal">
                       (+{{ activeFactorSnapshot.resistanceDistPct.toFixed(1) }}%)
@@ -1623,7 +1622,7 @@
         @click.stop
         @touchstart.stop
         :style="{ left: rowContextMenu.x + 'px', top: rowContextMenu.y + 'px' }"
-        class="fixed z-[250] w-[276px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden text-xs"
+        class="fixed z-[250] w-[276px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.1] rounded-[16px] shadow-[0_12px_40px_rgba(0,0,0,0.22)] overflow-hidden text-xs"
       >
         <!-- 主宫格操作区 -->
         <div v-if="!rowContextMenu.showCategories" class="grid grid-cols-4 gap-1 p-2">
@@ -1757,6 +1756,7 @@
 import { ref, shallowRef, triggerRef, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import { formatMoney, formatShares } from '../../utils/formatters';
 import SegmentedControl from '../common/SegmentedControl.vue';
+import AutoFitText from '../common/AutoFitText.vue';
 import OptionsPanel from '../market/OptionsPanel.vue';
 import { useLedger } from '../../composables/useLedger';
 import { useECharts } from '../../composables/useECharts';
@@ -1789,6 +1789,62 @@ import {
 import type { EChartsOption } from 'echarts';
 import { formatMarketPrice, isCashEquivalentSymbol } from '../../utils/parser';
 import { escapeHtml, sanitizeHttpUrl } from '../../utils/sanitize';
+
+function getSymbolDisplayName(sym: string, fallbackName?: string | null): string {
+  const key = sym.trim().toUpperCase();
+  return zhNameMap.value[key] || fallbackName || quotesMap.value[sym]?.name || sym;
+}
+
+const DEFAULT_WATCHLIST_WIDTH = 360;
+const MIN_WATCHLIST_WIDTH = 260;
+const MAX_WATCHLIST_WIDTH = 560;
+const STORAGE_KEY_WATCHLIST_WIDTH = 'ibkr_watchlist_width';
+
+function loadInitialWatchlistWidth(): number {
+  try {
+    const raw = Number(localStorage.getItem(STORAGE_KEY_WATCHLIST_WIDTH));
+    if (Number.isFinite(raw) && raw >= MIN_WATCHLIST_WIDTH && raw <= MAX_WATCHLIST_WIDTH) {
+      return raw;
+    }
+  } catch {}
+  return DEFAULT_WATCHLIST_WIDTH;
+}
+
+const watchlistWidthPx = ref<number>(loadInitialWatchlistWidth());
+const isResizingWatchlist = ref(false);
+let resizeStartX = 0;
+let resizeStartWidth = DEFAULT_WATCHLIST_WIDTH;
+
+function onWatchlistResizeMove(e: MouseEvent) {
+  if (!isResizingWatchlist.value) return;
+  const next = Math.round(resizeStartWidth + (e.clientX - resizeStartX));
+  watchlistWidthPx.value = Math.min(MAX_WATCHLIST_WIDTH, Math.max(MIN_WATCHLIST_WIDTH, next));
+}
+
+function stopWatchlistResize() {
+  if (!isResizingWatchlist.value) return;
+  isResizingWatchlist.value = false;
+  window.removeEventListener('mousemove', onWatchlistResizeMove);
+  window.removeEventListener('mouseup', stopWatchlistResize);
+  try {
+    localStorage.setItem(STORAGE_KEY_WATCHLIST_WIDTH, String(watchlistWidthPx.value));
+  } catch {}
+}
+
+function startWatchlistResize(e: MouseEvent) {
+  isResizingWatchlist.value = true;
+  resizeStartX = e.clientX;
+  resizeStartWidth = watchlistWidthPx.value;
+  window.addEventListener('mousemove', onWatchlistResizeMove);
+  window.addEventListener('mouseup', stopWatchlistResize);
+}
+
+function resetWatchlistWidth() {
+  watchlistWidthPx.value = DEFAULT_WATCHLIST_WIDTH;
+  try {
+    localStorage.setItem(STORAGE_KEY_WATCHLIST_WIDTH, String(DEFAULT_WATCHLIST_WIDTH));
+  } catch {}
+}
 
 const { openPositions, rawAllTrades, theme, activeTab } = useLedger();
 const {
@@ -1852,6 +1908,8 @@ const {
   fetchStockInsiderRoster,
   fetchStockNetInsiderActivity,
   fetchMultiHistory,
+  zhNameMap,
+  fetchZhNames,
   startQuoteStream,
   stopQuoteStream
 } = useQuotes();
@@ -1913,7 +1971,8 @@ const sparklineGeometryMap = computed(() => {
   const h = 20;
   const padY = 2;
 
-  for (const sym of watchlist.value) {
+  const allSyms = new Set([...watchlist.value, ...holdingSymbolsSet.value]);
+  for (const sym of allSyms) {
     const candles = sparklineHistoryMap.value[sym];
     if (!candles || candles.length < 2) continue;
     let min = Infinity;
@@ -1969,10 +2028,11 @@ async function refreshWatchlistSparklines(list: string[]) {
 }
 
 async function refreshWatchlistQuotes() {
-  await refreshQuotes(watchlist.value);
-  refreshWatchlistSparklines(watchlist.value);
+  const syms = Array.from(new Set([...watchlist.value, ...holdingSymbolsSet.value]));
+  await refreshQuotes(syms);
+  refreshWatchlistSparklines(syms);
   if (isBackendAvailable()) {
-    await startQuoteStream(watchlist.value).catch(() => {});
+    await startQuoteStream(syms).catch(() => {});
   }
 }
 
@@ -1986,6 +2046,22 @@ watch(
       refreshWatchlistSparklines(missing);
     }
   }
+);
+
+watch(
+  [watchlist, holdingSymbolsSet, activeSymbol, apiReady],
+  () => {
+    if (!apiReady.value && !isBackendAvailable()) return;
+    const candidates = new Set<string>([...watchlist.value, ...holdingSymbolsSet.value, activeSymbol.value]);
+    const needZh = Array.from(candidates).filter((s) => {
+      const k = s.trim().toUpperCase();
+      return k && !zhNameMap.value[k];
+    });
+    if (needZh.length > 0) {
+      void fetchZhNames(needZh);
+    }
+  },
+  { immediate: true }
 );
 
 // 搜索
@@ -2076,6 +2152,25 @@ function clearLongPressTimer() {
   }
 }
 
+function onRowMouseDown(sym: string, e: MouseEvent) {
+  if (e.button !== 0) return;
+  touchStartX = e.clientX;
+  touchStartY = e.clientY;
+  clearLongPressTimer();
+  longPressTimer = setTimeout(() => {
+    longPressTimer = null;
+    suppressClickUntil = Date.now() + 450;
+    openRowContextMenuAt(sym, e.clientX, e.clientY);
+  }, 450);
+}
+
+function onRowMouseMove(e: MouseEvent) {
+  if (!longPressTimer) return;
+  if (Math.abs(e.clientX - touchStartX) > 10 || Math.abs(e.clientY - touchStartY) > 10) {
+    clearLongPressTimer();
+  }
+}
+
 function onRowTouchStart(sym: string, e: TouchEvent) {
   if (e.touches.length !== 1) return;
   const t = e.touches[0];
@@ -2119,7 +2214,7 @@ function onWatchlistRowClick(sym: string) {
   selectWatchlistSymbol(sym);
 }
 
-// 左右滑动列表区域切换分组（全部 / 持仓 / 自定义分类）
+// 左右滑动列表区域切换分组（自选 / 持仓 / 自定义分类）
 const watchlistGroupOrder = computed(() => {
   const ids: string[] = ['all'];
   if (holdingSymbolsSet.value.size > 0) ids.push('holding');
@@ -2368,9 +2463,9 @@ watch(
   async ([ready, , enabled]) => {
     if (!ready || !enabled || spyBenchCandles.value.length > 0) return;
     try {
-      const res = await fetchMultiHistory(['SPY'], '3m');
-      if (res['SPY']?.length) {
-        spyBenchCandles.value = res['SPY'];
+      const res = await fetchMultiHistory(['^GSPC'], '3m');
+      if (res['^GSPC']?.length) {
+        spyBenchCandles.value = res['^GSPC'];
       }
     } catch {
       // ignore benchmark fetch error
@@ -2398,18 +2493,18 @@ watch(
             { name: '量能', max: 100 },
             { name: '形态', max: 100 }
           ],
-          axisName: { color: isDark ? '#94a3b8' : '#64748b', fontSize: 10 },
+          axisName: { color: isDark ? '#8E8E93' : '#6C6C70', fontSize: 10 },
           splitArea: { show: false },
-          splitLine: { lineStyle: { color: isDark ? '#334155' : '#e2e8f0' } },
-          axisLine: { lineStyle: { color: isDark ? '#334155' : '#e2e8f0' } }
+          splitLine: { lineStyle: { color: isDark ? '#38383A' : '#E5E5EA' } },
+          axisLine: { lineStyle: { color: isDark ? '#38383A' : '#E5E5EA' } }
         },
         series: [
           {
             type: 'radar',
             symbolSize: 4,
-            lineStyle: { width: 1.5, color: '#6366f1' },
-            itemStyle: { color: '#6366f1' },
-            areaStyle: { color: 'rgba(99, 102, 241, 0.22)' },
+            lineStyle: { width: 1.5, color: '#5856D6' },
+            itemStyle: { color: '#5856D6' },
+            areaStyle: { color: 'rgba(88, 86, 214, 0.22)' },
             data: [{ value: [r.trend, r.momentum, r.position, r.volatility, r.volume, r.pattern] }]
           }
         ]
@@ -3109,7 +3204,7 @@ function getTradeMarks(
         coord: [rec.candle.date, toPlotY(rec.candle.low)],
         value: 'B',
         symbolOffset: [0, 14],
-        itemStyle: { color: '#2563eb' }
+        itemStyle: { color: '#007AFF' }
       });
     }
     if (rec.sellQty > 0) {
@@ -3302,7 +3397,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
       for (const idx of dayStartSet) {
         intradayMarkLines.push({
           xAxis: idx,
-          lineStyle: { type: 'dashed', color: isDark ? '#3c3c3c' : '#d4d4d8', width: 1 },
+          lineStyle: { type: 'dashed', color: isDark ? '#38383A' : '#d4d4d8', width: 1 },
           label: { show: false }
         });
       }
@@ -3314,8 +3409,8 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
         {
           name: '盘前',
           xAxis: 0,
-          itemStyle: { color: isDark ? 'rgba(59, 130, 246, 0.06)' : 'rgba(59, 130, 246, 0.04)' },
-          label: { show: true, position: 'insideTopLeft', formatter: '盘前', fontSize: 9, color: isDark ? '#60a5fa' : '#3b82f6' }
+          itemStyle: { color: isDark ? 'rgba(10, 132, 255, 0.08)' : 'rgba(0, 122, 255, 0.05)' },
+          label: { show: true, position: 'insideTopLeft', formatter: '盘前', fontSize: 9, color: isDark ? '#0A84FF' : '#007AFF' }
         },
         { xAxis: preEndIdx + 1 < intradayDates.length ? preEndIdx + 1 : preEndIdx }
       ]);
@@ -3376,7 +3471,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
       const { dif, dea, macd } = calcMACD(closes);
       ['DIF', 'DEA', 'MACD'].forEach(n => intradayTechNames.add(n));
       intradaySeries.push(
-        { name: 'DIF', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: dif, showSymbol: false, lineStyle: { width: 1.1, color: '#3b82f6' } },
+        { name: 'DIF', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: dif, showSymbol: false, lineStyle: { width: 1.1, color: '#007AFF' } },
         { name: 'DEA', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: dea, showSymbol: false, lineStyle: { width: 1.1, color: '#f59e0b' } },
         {
           name: 'MACD',
@@ -3402,7 +3497,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
       const { k, d, j } = calcKDJ(safeCandles);
       ['K', 'D', 'J'].forEach(n => intradayTechNames.add(n));
       intradaySeries.push(
-        { name: 'K', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: k, showSymbol: false, lineStyle: { width: 1.1, color: '#3b82f6' } },
+        { name: 'K', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: k, showSymbol: false, lineStyle: { width: 1.1, color: '#007AFF' } },
         { name: 'D', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: d, showSymbol: false, lineStyle: { width: 1.1, color: '#f59e0b' } },
         { name: 'J', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: j, showSymbol: false, lineStyle: { width: 1.1, color: '#ec4899' } }
       );
@@ -3426,7 +3521,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
         );
       } else if (subIndicator.value === 'mfi') {
         intradayTechNames.add('MFI(14)');
-        intradaySeries.push({ name: 'MFI(14)', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: intraFactors.mfi14, showSymbol: false, lineStyle: { width: 1.3, color: '#3b82f6' } });
+        intradaySeries.push({ name: 'MFI(14)', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: intraFactors.mfi14, showSymbol: false, lineStyle: { width: 1.3, color: '#007AFF' } });
       } else if (subIndicator.value === 'wr') {
         intradayTechNames.add('WR(14)');
         intradaySeries.push({ name: 'WR(14)', type: 'line', xAxisIndex: 2, yAxisIndex: intradayTechYIdx, data: intraFactors.wr14, showSymbol: false, lineStyle: { width: 1.3, color: '#ec4899' } });
@@ -3453,7 +3548,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
         type: 'category',
         data: intradayDates,
         boundaryGap: false,
-        axisLine: { lineStyle: { color: isDark ? '#3c3c3c' : '#cecece' } },
+        axisLine: { lineStyle: { color: isDark ? '#38383A' : '#D1D1D6' } },
         axisLabel: {
           color: isDark ? '#9d9d9d' : '#616161',
           fontSize: 10,
@@ -3545,9 +3640,9 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
-        backgroundColor: isDark ? '#252526' : '#ffffff',
-        borderColor: isDark ? '#3c3c3c' : '#e5e5e5',
-        textStyle: { color: isDark ? '#cccccc' : '#1f1f1f', fontSize: 12 },
+        backgroundColor: isDark ? '#1C1C1E' : '#ffffff',
+        borderColor: isDark ? '#38383A' : '#E5E5EA',
+        textStyle: { color: isDark ? '#FFFFFF' : '#000000', fontSize: 12 },
         formatter: (params: any) => {
           if (!Array.isArray(params) || !params.length) return '';
           const idx = params[0].dataIndex;
@@ -3794,7 +3889,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     legendItems.push('BOLL中', 'BOLL上', 'BOLL下');
     kSeries.push(
       { name: 'BOLL中', type: 'line', data: mapLine(boll.mid), smooth: true, showSymbol: false, lineStyle: { width: 1.2, color: '#f59e0b' } },
-      { name: 'BOLL上', type: 'line', data: mapLine(boll.upper), smooth: true, showSymbol: false, lineStyle: { width: 1, type: 'dashed', color: '#3b82f6' } },
+      { name: 'BOLL上', type: 'line', data: mapLine(boll.upper), smooth: true, showSymbol: false, lineStyle: { width: 1, type: 'dashed', color: '#007AFF' } },
       { name: 'BOLL下', type: 'line', data: mapLine(boll.lower), smooth: true, showSymbol: false, lineStyle: { width: 1, type: 'dashed', color: '#8b5cf6' } }
     );
   } else if (mainIndicator.value === 'supertrend' && factorSeries) {
@@ -3862,14 +3957,14 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
   } else if (mainIndicator.value === 'keltner' && factorSeries) {
     legendItems.push('肯特纳上', '肯特纳中', '肯特纳下');
     kSeries.push(
-      { name: '肯特纳上', type: 'line', data: mapNullableLine(factorSeries.keltnerUpper), showSymbol: false, lineStyle: { width: 1, type: 'dashed', color: '#3b82f6' } },
+      { name: '肯特纳上', type: 'line', data: mapNullableLine(factorSeries.keltnerUpper), showSymbol: false, lineStyle: { width: 1, type: 'dashed', color: '#007AFF' } },
       { name: '肯特纳中', type: 'line', data: mapNullableLine(factorSeries.keltnerMid), showSymbol: false, lineStyle: { width: 1.1, color: '#f59e0b' } },
       { name: '肯特纳下', type: 'line', data: mapNullableLine(factorSeries.keltnerLower), showSymbol: false, lineStyle: { width: 1, type: 'dashed', color: '#8b5cf6' } }
     );
   } else if (mainIndicator.value === 'ichimoku' && factorSeries) {
     legendItems.push('转换线', '基准线', '先行A', '先行B');
     kSeries.push(
-      { name: '转换线', type: 'line', data: mapNullableLine(factorSeries.ichimokuConv), showSymbol: false, lineStyle: { width: 1.1, color: '#3b82f6' } },
+      { name: '转换线', type: 'line', data: mapNullableLine(factorSeries.ichimokuConv), showSymbol: false, lineStyle: { width: 1.1, color: '#007AFF' } },
       { name: '基准线', type: 'line', data: mapNullableLine(factorSeries.ichimokuBase), showSymbol: false, lineStyle: { width: 1.1, color: '#ef4444' } },
       { name: '先行A', type: 'line', data: mapNullableLine(factorSeries.ichimokuSpanA), showSymbol: false, lineStyle: { width: 1, type: 'dashed', color: '#10b981' } },
       { name: '先行B', type: 'line', data: mapNullableLine(factorSeries.ichimokuSpanB), showSymbol: false, lineStyle: { width: 1, type: 'dashed', color: '#f59e0b' } }
@@ -3888,7 +3983,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     const { dif, dea, macd } = calcMACD(closes);
     ['DIF', 'DEA', 'MACD'].forEach(n => subSeriesNames.add(n));
     kSeries.push(
-      { name: 'DIF', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: dif, showSymbol: false, lineStyle: { width: 1.1, color: '#3b82f6' } },
+      { name: 'DIF', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: dif, showSymbol: false, lineStyle: { width: 1.1, color: '#007AFF' } },
       { name: 'DEA', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: dea, showSymbol: false, lineStyle: { width: 1.1, color: '#f59e0b' } },
       {
         name: 'MACD',
@@ -3914,7 +4009,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     const { k, d, j } = calcKDJ(safeCandles);
     ['K', 'D', 'J'].forEach(n => subSeriesNames.add(n));
     kSeries.push(
-      { name: 'K', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: k, showSymbol: false, lineStyle: { width: 1.1, color: '#3b82f6' } },
+      { name: 'K', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: k, showSymbol: false, lineStyle: { width: 1.1, color: '#007AFF' } },
       { name: 'D', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: d, showSymbol: false, lineStyle: { width: 1.1, color: '#f59e0b' } },
       { name: 'J', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: j, showSymbol: false, lineStyle: { width: 1.1, color: '#ec4899' } }
     );
@@ -3936,7 +4031,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     );
   } else if (subIndicator.value === 'mfi' && factorSeries) {
     subSeriesNames.add('MFI(14)');
-    kSeries.push({ name: 'MFI(14)', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: factorSeries.mfi14, showSymbol: false, lineStyle: { width: 1.3, color: '#3b82f6' } });
+    kSeries.push({ name: 'MFI(14)', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: factorSeries.mfi14, showSymbol: false, lineStyle: { width: 1.3, color: '#007AFF' } });
   } else if (subIndicator.value === 'wr' && factorSeries) {
     subSeriesNames.add('WR(14)');
     kSeries.push({ name: 'WR(14)', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: factorSeries.wr14, showSymbol: false, lineStyle: { width: 1.3, color: '#ec4899' } });
@@ -3962,7 +4057,7 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
       type: 'category',
       data: dates,
       boundaryGap: true,
-      axisLine: { lineStyle: { color: isDark ? '#3c3c3c' : '#cecece' } },
+      axisLine: { lineStyle: { color: isDark ? '#38383A' : '#D1D1D6' } },
       axisLabel: { color: isDark ? '#9d9d9d' : '#616161', fontSize: 10 }
     }
   ];
@@ -4038,9 +4133,9 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'cross' },
-      backgroundColor: isDark ? '#252526' : '#ffffff',
-      borderColor: isDark ? '#3c3c3c' : '#e5e5e5',
-      textStyle: { color: isDark ? '#cccccc' : '#1f1f1f', fontSize: 12 },
+      backgroundColor: isDark ? '#1C1C1E' : '#ffffff',
+      borderColor: isDark ? '#38383A' : '#E5E5EA',
+      textStyle: { color: isDark ? '#FFFFFF' : '#000000', fontSize: 12 },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return '';
         const idx = params[0].dataIndex;
@@ -4078,8 +4173,8 @@ function renderMarketChart(candles: HistoryCandle[], isLiveTick = false) {
       itemGap: 12,
       data: legendItems,
       textStyle: { color: isDark ? '#9d9d9d' : '#616161', fontSize: 11 },
-      pageIconColor: isDark ? '#94a3b8' : '#64748b',
-      pageTextStyle: { color: isDark ? '#94a3b8' : '#64748b', fontSize: 10 }
+      pageIconColor: isDark ? '#8E8E93' : '#6C6C70',
+      pageTextStyle: { color: isDark ? '#8E8E93' : '#6C6C70', fontSize: 10 }
     },
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
     grid: grids,
@@ -4625,6 +4720,8 @@ watch(apiReady, (ready) => {
 });
 
 onUnmounted(() => {
+  clearLongPressTimer();
+  stopWatchlistResize();
   document.removeEventListener('click', handleClickOutsideSearch);
   window.removeEventListener('keydown', onFullscreenKeydown);
   window.removeEventListener('resize', handleChartBreakpointResize);

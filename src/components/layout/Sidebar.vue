@@ -7,9 +7,9 @@
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="trSideGull" x1="4" y1="19.6" x2="28" y2="10.6" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#1E40AF"/>
-                <stop offset="55%" stop-color="#2563EB"/>
-                <stop offset="100%" stop-color="#0EA5E9"/>
+                <stop offset="0%" stop-color="#0051A8"/>
+                <stop offset="55%" stop-color="#007AFF"/>
+                <stop offset="100%" stop-color="#5AC8FA"/>
               </linearGradient>
             </defs>
             <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#FFFFFF"/>
@@ -30,7 +30,7 @@
       <template v-for="item in navItems" :key="item.id">
         <div
           v-if="item.id === 'analytics-behavior'"
-          class="my-2 border-t border-slate-200/70 dark:border-slate-700/70"
+          class="my-2 border-t-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A]"
         ></div>
         <button
           class="nav-item"
@@ -74,7 +74,7 @@
       </template>
 
       <!-- 底部设置按钮 -->
-      <div class="pt-2 mt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+      <div class="pt-2 mt-2 border-t-[0.5px] border-[#C6C6C8]/45 dark:border-[#38383A]">
         <button
           class="nav-item"
           :class="{ active: activeTab === 'settings' }"

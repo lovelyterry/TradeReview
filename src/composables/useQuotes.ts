@@ -60,13 +60,57 @@ export interface WatchlistCategory {
   symbols: string[];
 }
 
-const DEFAULT_WATCHLIST = ['NVDA', 'AAPL', 'MSFT', 'TSLA', 'SPY', 'QQQ'];
+const DEFAULT_WATCHLIST = [
+  '^GSPC',
+  '^NDX',
+  '^DJI',
+  '^SOX',
+  '^VIX',
+  '000001.SS',
+  '399001.SZ',
+  '399006.SZ',
+  '^HSI',
+  '^HSCE',
+  '^N225',
+  '^KS11',
+  '^TWII',
+  '^FCHI',
+  '^GDAXI',
+  '^FTSE',
+  'GC=F',
+  'SI=F',
+  'HG=F',
+  'CL=F',
+  '^TNX',
+  '^TYX',
+  'CNY=X',
+  'JPY=X'
+];
+const LEGACY_V1_WATCHLIST = ['NVDA', 'AAPL', 'MSFT', 'TSLA', 'SPY', 'QQQ'];
+const LEGACY_INDEX_WATCHLIST_SYMS = new Set([
+  ...DEFAULT_WATCHLIST,
+  'SPY',
+  'QQQ',
+  'DIA',
+  '000300.SS',
+  '159915.SZ'
+]);
 const savedWatchlist = (() => {
   try {
     const raw = localStorage.getItem('ibkr_watchlist');
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed as string[];
+      if (Array.isArray(parsed)) {
+        const isLegacyV1 =
+          parsed.length === LEGACY_V1_WATCHLIST.length &&
+          parsed.every((s, idx) => s === LEGACY_V1_WATCHLIST[idx]);
+        const isLegacyIndexDefault =
+          parsed.length >= 21 &&
+          parsed.length <= DEFAULT_WATCHLIST.length &&
+          parsed.every(s => typeof s === 'string' && LEGACY_INDEX_WATCHLIST_SYMS.has(s)) &&
+          parsed.some(s => s === 'SPY' || s === '000300.SS' || s === '159915.SZ');
+        return isLegacyV1 || isLegacyIndexDefault ? DEFAULT_WATCHLIST : (parsed as string[]);
+      }
     }
   } catch {}
   return DEFAULT_WATCHLIST;
@@ -100,6 +144,59 @@ const savedPinned = (() => {
   } catch {}
   return [] as string[];
 })();
+
+const ZH_NAMES_STORAGE_KEY = 'ibkr_zh_names_cache';
+const savedZhNames = (() => {
+  try {
+    const raw = localStorage.getItem(ZH_NAMES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, string>;
+      }
+    }
+  } catch {}
+  return {} as Record<string, string>;
+})();
+
+const zhNameMap = ref<Record<string, string>>(savedZhNames);
+const zhNamePending = new Set<string>();
+const zhNameTried = new Set<string>();
+
+watch(
+  zhNameMap,
+  (map) => {
+    try {
+      localStorage.setItem(ZH_NAMES_STORAGE_KEY, JSON.stringify(map));
+    } catch {}
+  },
+  { deep: true }
+);
+
+async function fetchZhNames(symbols: string[]) {
+  if (!symbols.length) return;
+  if (!isBackendAvailable() && !(await detectBackend())) return;
+  const missing = Array.from(
+    new Set(
+      symbols
+        .map(s => s.trim().toUpperCase())
+        .filter(s => s && !zhNameMap.value[s] && !zhNamePending.has(s) && !zhNameTried.has(s))
+    )
+  );
+  if (!missing.length) return;
+  missing.forEach(s => zhNamePending.add(s));
+  try {
+    const res = await callBackend<Record<string, string>>('fetch_zh_names', { symbols: missing });
+    missing.forEach(s => zhNameTried.add(s));
+    if (res && Object.keys(res).length > 0) {
+      zhNameMap.value = { ...zhNameMap.value, ...res };
+    }
+  } catch {
+    // 中文名字典查询失败时静默降级，不影响行情展示
+  } finally {
+    missing.forEach(s => zhNamePending.delete(s));
+  }
+}
 
 const watchlist = ref<string[]>(savedWatchlist);
 const watchlistCategories = ref<WatchlistCategory[]>(savedCategories);
@@ -791,6 +888,8 @@ export function useQuotes() {
     fetchScreener,
     fetchCustomScreener,
     fetchMultiHistory,
+    zhNameMap,
+    fetchZhNames,
     startQuoteStream,
     stopQuoteStream
   };

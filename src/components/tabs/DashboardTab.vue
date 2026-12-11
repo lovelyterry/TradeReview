@@ -1,19 +1,19 @@
 <template>
-  <div class="space-y-2.5 sm:space-y-4">
+  <div ref="dashboardExportRef" class="space-y-2.5 sm:space-y-4">
     <!-- 交易日历看板 -->
-    <div class="bg-white dark:bg-slate-800 p-3 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm flex flex-col gap-2.5 sm:gap-3">
+    <div class="bg-white dark:bg-[#1C1C1E] p-3 sm:p-6 rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col gap-2.5 sm:gap-3">
       <!-- 标题栏（标题 + 年月选择器 + 隐私开关） -->
       <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2 border-b border-slate-100 dark:border-slate-700">
         <div class="flex items-center gap-2 sm:gap-3 min-w-0">
           <h3 class="font-bold text-slate-900 dark:text-slate-100 text-base flex items-center gap-2 shrink-0">
-            <span>交易日历</span>
+            <span>交易复盘</span>
           </h3>
         </div>
 
         <div class="flex items-stretch gap-2 shrink-0 ml-auto">
           <!-- 年月选择器（支持仅选年度全年视图 / 选中单月日历视图） -->
           <div class="relative">
-            <div class="inline-flex items-center gap-0.5 bg-slate-100 dark:bg-slate-700/60 rounded-lg p-0.5 border border-slate-200/70 dark:border-slate-600/60">
+            <div class="inline-flex items-center gap-0.5 bg-[#767680]/[0.12] dark:bg-[#767680]/[0.24] rounded-[10px] p-[2px]">
               <button
                 @click="stepMobileMonth(-1)"
                 class="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-md text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
@@ -47,7 +47,7 @@
             <!-- 悬浮年月快捷选择面板 -->
             <div
               v-if="showMobileMonthPicker"
-              class="absolute right-0 top-full mt-1.5 z-30 w-64 sm:w-72 p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-2"
+              class="absolute right-0 top-full mt-1.5 z-30 w-64 sm:w-72 p-2.5 rounded-[16px] bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-xl border border-black/[0.06] dark:border-white/[0.1] shadow-[0_12px_36px_rgba(0,0,0,0.18)] space-y-2"
             >
               <div v-if="availableYears.length > 0" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 <button
@@ -103,7 +103,7 @@
                 ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600 shadow-2xs'
                 : 'bg-slate-100/90 dark:bg-slate-700/60 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border-slate-200/80 dark:border-slate-600/60'
             ]"
-            :title="isPrivacyMode ? '隐私模式已开启：点击显示具体数值' : '点击开启隐私保护：隐藏具体收益数值'"
+            :title="isPrivacyMode ? '隐私模式已开启：点击显示具体金额' : '点击开启隐私保护：隐藏具体资产金额'"
           >
             <svg v-if="!isPrivacyMode" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <path d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178z" />
@@ -122,12 +122,15 @@
       <button
         v-if="selectedCalendarYear && currentYearRow"
         @click="calendarScope === 'month' ? openMonthModal(mobileDisplayYear, mobileCalendarMonth) : openYearModal(selectedCalendarYear)"
-        class="w-full px-3 py-2 rounded-xl bg-slate-50/90 dark:bg-slate-700/50 hover:bg-blue-50/80 dark:hover:bg-blue-950/40 border border-slate-200/80 dark:border-slate-600/60 transition cursor-pointer grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-x-2.5 gap-y-1.5 text-xs text-left select-none shadow-2xs"
+        class="w-full px-3 py-2 rounded-xl bg-slate-50/90 dark:bg-slate-700/50 hover:bg-blue-50/80 dark:hover:bg-blue-950/40 border border-slate-200/80 dark:border-slate-600/60 transition cursor-pointer grid grid-cols-2 sm:grid-cols-5 2xl:flex 2xl:items-center 2xl:justify-between gap-x-2.5 gap-y-1.5 text-xs text-left select-none shadow-2xs"
         :title="calendarScope === 'month' ? `点击查看 ${mobileDisplayYear}年${mobileCalendarMonth}月 各标的盈亏明细` : `点击查看 ${selectedCalendarYear} 年度各标的盈亏明细`"
       >
         <div class="flex items-center gap-1 whitespace-nowrap">
-          <span class="text-slate-500 dark:text-slate-400 font-sans" :title="calendarScope === 'month' ? '当月已实现净盈亏' : '年度已实现净盈亏'">盈利:</span>
-          <span :class="['font-mono-num font-extrabold text-sm', calendarStatsTotalPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
+          <span
+            class="text-slate-500 dark:text-slate-400 font-sans"
+            :title="calendarScope === 'month' ? (pnlDisplayMode === 'mtm' ? '当月总盈亏（含浮盈变化）' : '当月已实现净盈亏') : (pnlDisplayMode === 'mtm' ? '年度总盈亏（含浮盈变化）' : '年度已实现净盈亏')"
+          >盈利:</span>
+          <span :class="['font-mono-num font-bold', calendarStatsTotalPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
             {{ isPrivacyMode ? '****' : formatSignedUsd(calendarStatsTotalPnl) }}
           </span>
         </div>
@@ -158,9 +161,14 @@
           <strong class="text-slate-700 dark:text-slate-200 font-mono-num font-bold">-${{ formatCurrency(calendarStatsSummary.commSum) }}</strong>
         </div>
 
-        <div v-if="Math.abs(calendarStatsSummary.taxPnl) > 0.01" class="flex items-center gap-1 font-sans whitespace-nowrap">
+        <div class="flex items-center gap-1 font-sans whitespace-nowrap">
           <span class="text-slate-500 dark:text-slate-400">税费:</span>
-          <strong class="text-rose-500 dark:text-rose-400 font-mono-num font-bold">-${{ formatCurrency(calendarStatsSummary.taxPnl) }}</strong>
+          <strong
+            class="font-mono-num font-bold"
+            :class="Math.abs(calendarStatsSummary.taxPnl) > 0.01 ? 'text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'"
+          >
+            {{ Math.abs(calendarStatsSummary.taxPnl) > 0.01 ? `-$${formatCurrency(calendarStatsSummary.taxPnl)}` : '$0.00' }}
+          </strong>
         </div>
 
         <span class="font-mono-num text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">成交: <strong class="text-slate-800 dark:text-slate-100 font-bold">{{ calendarStatsValidTradesCount }}笔</strong></span>
@@ -324,12 +332,26 @@
           </div>
         </div>
       </div>
+
+      <!-- 底部图例与操作提示 -->
+      <div class="pt-1.5 border-t border-slate-100 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 dark:text-slate-500">
+        <span>点击任意交易日、周次或汇总条可查看盈亏明细</span>
+        <div class="flex items-center gap-1 font-sans">
+          <span>亏</span>
+          <span class="w-2.5 h-2.5 rounded-[3px] bg-rose-500/80"></span>
+          <span class="w-2.5 h-2.5 rounded-[3px] bg-rose-400/35"></span>
+          <span class="w-2.5 h-2.5 rounded-[3px] bg-slate-200 dark:bg-slate-700"></span>
+          <span class="w-2.5 h-2.5 rounded-[3px] bg-emerald-400/35"></span>
+          <span class="w-2.5 h-2.5 rounded-[3px] bg-emerald-500/80"></span>
+          <span>盈</span>
+        </div>
+      </div>
     </div>
 
     <!-- 顶部核心资产与资金回报率 KPI 看板 (投入本金、总市值、资金回报率、净收益) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
       <!-- 1. 投入本金 (Net Capital) -->
-      <div class="bg-white dark:bg-slate-800 p-3 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm flex flex-col justify-between relative overflow-hidden group hover:border-blue-300 dark:hover:border-blue-600 transition-all duration-300">
+      <div class="bg-white dark:bg-[#1C1C1E] p-3 sm:p-5 rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-between relative overflow-hidden group hover:border-blue-300 dark:hover:border-blue-600 transition-all duration-300">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-blue-500"></span>
@@ -346,14 +368,14 @@
           </div>
         </div>
 
-        <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 dark:border-slate-700/60 pt-2 font-mono-num">
+        <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-x-3 gap-y-0.5 border-t border-slate-100 dark:border-slate-700/60 pt-2 font-mono-num">
           <span title="累计外部存入">入: {{ isPrivacyMode ? '****' : '$' + formatCurrency(totalDeposits) }}</span>
           <span title="累计外部取出">出: {{ isPrivacyMode ? '****' : '$' + formatCurrency(totalWithdrawals) }}</span>
         </div>
       </div>
 
       <!-- 2. 账户总市值 (Account Equity) -->
-      <div class="bg-white dark:bg-slate-800 p-3 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm flex flex-col justify-between relative overflow-hidden group hover:border-purple-300 dark:hover:border-purple-600 transition-all duration-300">
+      <div class="bg-white dark:bg-[#1C1C1E] p-3 sm:p-5 rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-between relative overflow-hidden group hover:border-purple-300 dark:hover:border-purple-600 transition-all duration-300">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-purple-500"></span>
@@ -373,14 +395,14 @@
           </div>
         </div>
 
-        <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 dark:border-slate-700/60 pt-2 font-mono-num">
+        <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-x-3 gap-y-0.5 border-t border-slate-100 dark:border-slate-700/60 pt-2 font-mono-num">
           <span>在仓: {{ isPrivacyMode ? '****' : '$' + formatCurrency(hasLiveOpenQuotes ? totalOpenMarketValue : totalOpenCost) }}</span>
           <span>仓位: {{ accountEquity > 0 ? (((hasLiveOpenQuotes ? totalOpenMarketValue : totalOpenCost) / accountEquity) * 100).toFixed(1) + '%' : '-' }}</span>
         </div>
       </div>
 
       <!-- 3. 资金回报率 (Total ROI) -->
-      <div class="bg-white dark:bg-slate-800 p-3 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm flex flex-col justify-between relative overflow-hidden group hover:border-indigo-300 dark:hover:border-indigo-600 transition-all duration-300">
+      <div class="bg-white dark:bg-[#1C1C1E] p-3 sm:p-5 rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-between relative overflow-hidden group hover:border-indigo-300 dark:hover:border-indigo-600 transition-all duration-300">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
@@ -396,13 +418,13 @@
             class="text-lg sm:text-2xl font-extrabold font-mono-num tracking-tight"
             :class="(portfolioRoi || 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
           >
-            {{ isPrivacyMode ? '****' : (portfolioRoi !== null ? ((portfolioRoi >= 0 ? '+' : '') + portfolioRoi.toFixed(2) + '%') : '-') }}
+            {{ portfolioRoi !== null ? ((portfolioRoi >= 0 ? '+' : '') + portfolioRoi.toFixed(2) + '%') : '-' }}
           </div>
         </div>
 
-        <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-t border-slate-100 dark:border-slate-700/60 pt-2 font-mono-num">
+        <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-x-2 gap-y-0.5 border-t border-slate-100 dark:border-slate-700/60 pt-2 font-mono-num">
           <span title="XIRR 资金加权年化收益率">
-            年化: <strong :class="(portfolioXirr || 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">{{ isPrivacyMode ? '****' : (portfolioXirr !== null ? ((portfolioXirr >= 0 ? '+' : '') + portfolioXirr.toFixed(2) + '%') : '-') }}</strong>
+            年化: <strong :class="(portfolioXirr || 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">{{ portfolioXirr !== null ? ((portfolioXirr >= 0 ? '+' : '') + portfolioXirr.toFixed(2) + '%') : '-' }}</strong>
           </span>
           <span class="text-slate-400 dark:text-slate-500 font-sans text-[10.5px]">
             历时 {{ portfolioHoldingDays }}天
@@ -411,7 +433,7 @@
       </div>
 
       <!-- 4. 净收益 (Net Profit) -->
-      <div class="bg-white dark:bg-slate-800 p-3 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm flex flex-col justify-between relative overflow-hidden group hover:border-emerald-300 dark:hover:border-emerald-600 transition-all duration-300">
+      <div class="bg-white dark:bg-[#1C1C1E] p-3 sm:p-5 rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none flex flex-col justify-between relative overflow-hidden group hover:border-emerald-300 dark:hover:border-emerald-600 transition-all duration-300">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full" :class="totalNetProfit >= 0 ? 'bg-emerald-500' : 'bg-rose-500'"></span>
@@ -434,10 +456,10 @@
           </div>
         </div>
 
-        <div class="text-[10px] text-slate-500 dark:text-slate-400 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-1.5 gap-y-1 border-t border-slate-100 dark:border-slate-700/60 pt-2 font-mono-num tracking-tight">
+        <div class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-x-2 gap-y-0.5 border-t border-slate-100 dark:border-slate-700/60 pt-2 font-mono-num tracking-tight">
           <template v-if="hasLiveOpenQuotes">
-            <span class="whitespace-nowrap truncate" title="股票已实现 + 已平仓期权 + 股息利息 - 税费/其它费用">已实现: {{ isPrivacyMode ? '****' : (realizedNetProfit >= 0 ? '+' : '-') + '$' + formatCurrency(realizedNetProfit) }}</span>
-            <span :class="['whitespace-nowrap truncate', totalUnrealizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']" title="在仓正股实时未实现浮盈亏">
+            <span class="whitespace-nowrap" title="股票已实现 + 已平仓期权 + 股息利息 - 税费/其它费用">已实现: {{ isPrivacyMode ? '****' : (realizedNetProfit >= 0 ? '+' : '-') + '$' + formatCurrency(realizedNetProfit) }}</span>
+            <span :class="['whitespace-nowrap', totalUnrealizedPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']" title="在仓正股实时未实现浮盈亏">
               浮盈亏: {{ isPrivacyMode ? '****' : (totalUnrealizedPnl >= 0 ? '+' : '-') + '$' + formatCurrency(totalUnrealizedPnl) }}
             </span>
           </template>
@@ -451,63 +473,166 @@
 
     <!-- 历史累计收益与回撤曲线 + 仓位分配（桌面端 8:4 并排） -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-      <div class="lg:col-span-8 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700 p-2.5 sm:p-5 flex flex-col min-w-0">
-        <div class="flex items-center justify-between gap-2 mb-3 min-w-0 flex-nowrap">
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">收益率曲线</h3>
+      <div class="lg:col-span-8 bg-white dark:bg-[#1C1C1E] rounded-[16px] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.05] dark:border-white/[0.08] p-2.5 sm:px-4 sm:py-3 flex flex-col min-w-0">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-1.5 min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: myAccountColor }"></span>
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">收益率曲线</h3>
           </div>
-
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 text-[11px] sm:text-xs font-mono flex-nowrap">
-            <div class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span class="text-slate-500 dark:text-slate-400 font-sans">收益</span>
-              <span :class="['font-bold', equityCurveStats.finalPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400']">
-                {{ isPrivacyMode ? '****' : (equityCurveStats.hasBase ? `${equityCurveStats.finalPct >= 0 ? '+' : ''}${equityCurveStats.finalPct.toFixed(2)}%` : '-') }}
-              </span>
-            </div>
-            <div class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 inline-flex items-center gap-1.5 whitespace-nowrap">
-              <span class="text-slate-500 dark:text-slate-400 font-sans">回撤</span>
-              <span class="font-bold text-blue-600 dark:text-blue-400">
-                {{ isPrivacyMode ? '****' : (equityCurveStats.hasBase ? `${equityCurveStats.maxDrawdownPct.toFixed(2)}%` : '-') }}
-              </span>
-            </div>
+          <div class="flex items-center gap-0.5 p-[2px] rounded-[9px] bg-[#767680]/[0.12] dark:bg-[#767680]/[0.28] w-full sm:w-auto">
+            <button
+              v-for="opt in EQUITY_RANGE_OPTIONS"
+              :key="opt.key"
+              type="button"
+              @click="equityCurveRange = opt.key"
+              :class="[
+                'flex-1 sm:flex-initial text-center px-2 py-0.5 rounded-[7px] text-[11px] transition-all duration-200 whitespace-nowrap min-w-0 cursor-pointer active:scale-[0.97]',
+                equityCurveRange === opt.key
+                  ? 'bg-white dark:bg-[#636366] text-black dark:text-white font-semibold shadow-[0_2px_5px_rgba(0,0,0,0.10),0_0.5px_1px_rgba(0,0,0,0.06)] dark:shadow-[0_2px_4px_rgba(0,0,0,0.4)]'
+                  : 'text-[#3C3C43]/65 dark:text-[#EBEBF5]/60 font-normal hover:text-black dark:hover:text-white'
+              ]"
+            >
+              {{ opt.label }}
+            </button>
           </div>
         </div>
 
-        <div v-if="!equityCurveStats.dates.length" class="h-52 sm:h-72 flex items-center justify-center text-xs text-slate-400">
+        <!-- 图注与收益/回撤并列对比（手机端三行通栏，桌面端并排一行三列） -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mb-1.5">
+          <button
+            type="button"
+            @click="showMyAccount = !showMyAccount"
+            :title="showMyAccount ? '点击隐藏我的账户曲线' : '点击显示我的账户曲线'"
+            :class="[
+              'px-2.5 py-1 rounded-lg border flex sm:flex-col items-center sm:items-stretch justify-between gap-2 sm:gap-0.5 min-w-0 cursor-pointer transition-all text-left',
+              showMyAccount ? '' : 'bg-slate-50/70 dark:bg-slate-900/30 border-slate-200/60 dark:border-slate-800 opacity-50 hover:opacity-80'
+            ]"
+            :style="showMyAccount ? {
+              backgroundColor: hexToRgba(myAccountColor, theme === 'dark' ? 0.1 : 0.05),
+              borderColor: hexToRgba(myAccountColor, theme === 'dark' ? 0.32 : 0.25)
+            } : undefined"
+          >
+            <div class="flex items-center gap-1.5 text-[11px] font-bold tracking-tight text-slate-800 dark:text-slate-100 shrink-0">
+              <span
+                class="w-1.5 h-1.5 rounded-full shrink-0"
+                :class="showMyAccount ? '' : 'bg-slate-400'"
+                :style="showMyAccount ? { backgroundColor: myAccountColor } : undefined"
+              ></span>
+              <span>我的账户</span>
+            </div>
+            <div class="flex items-center justify-end sm:justify-between gap-2 text-[11px] font-mono tabular-nums">
+              <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span
+                  class="w-2 h-0.5 rounded-full shrink-0"
+                  :class="showMyAccount ? '' : 'bg-slate-400'"
+                  :style="showMyAccount ? { backgroundColor: myAccountColor } : undefined"
+                ></span>
+                <span class="text-slate-500 dark:text-slate-400 font-sans">收益</span>
+                <span class="font-bold" :style="{ color: myAccountColor }">
+                  {{ equityCurveStats.hasBase ? `${equityCurveStats.finalPct >= 0 ? '+' : ''}${equityCurveStats.finalPct.toFixed(2)}%` : '-' }}
+                </span>
+              </span>
+              <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span
+                  class="w-2 border-t-[1.5px] border-dashed shrink-0"
+                  :class="showMyAccount ? '' : 'border-slate-400'"
+                  :style="showMyAccount ? { borderColor: myAccountColor } : undefined"
+                ></span>
+                <span class="text-slate-500 dark:text-slate-400 font-sans">回撤</span>
+                <span class="font-bold" :style="{ color: myAccountColor }">
+                  {{ equityCurveStats.hasBase ? `${equityCurveStats.maxDrawdownPct.toFixed(2)}%` : '-' }}
+                </span>
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            @click="showSp500 = !showSp500"
+            :title="showSp500 ? '点击隐藏标普500对比曲线' : '点击显示标普500对比曲线'"
+            :class="[
+              'px-2.5 py-1 rounded-lg border flex sm:flex-col items-center sm:items-stretch justify-between gap-2 sm:gap-0.5 min-w-0 cursor-pointer transition-all text-left',
+              showSp500
+                ? 'bg-[#007AFF]/[0.07] dark:bg-[#007AFF]/[0.14] border-[#007AFF]/30 dark:border-[#3898FF]/40 hover:border-[#007AFF]/50'
+                : 'bg-slate-50/70 dark:bg-slate-900/30 border-slate-200/60 dark:border-slate-800 opacity-50 hover:opacity-80'
+            ]"
+          >
+            <div class="flex items-center gap-1.5 text-[11px] font-bold tracking-tight text-[#0066D6] dark:text-[#4DA3FF] shrink-0">
+              <span :class="['w-1.5 h-1.5 rounded-full shrink-0', showSp500 ? 'bg-[#007AFF]' : 'bg-slate-400']"></span>
+              <span>标普500</span>
+            </div>
+            <div class="flex items-center justify-end sm:justify-between gap-2 text-[11px] font-mono tabular-nums">
+              <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span :class="['w-2 h-0.5 rounded-full shrink-0', showSp500 ? 'bg-[#007AFF]' : 'bg-slate-400']"></span>
+                <span class="text-slate-500 dark:text-slate-400 font-sans">收益</span>
+                <span class="font-bold text-[#0066D6] dark:text-[#4DA3FF]">
+                  {{ equityCurveStats.sp500FinalPct !== null ? `${equityCurveStats.sp500FinalPct >= 0 ? '+' : ''}${equityCurveStats.sp500FinalPct.toFixed(2)}%` : '-' }}
+                </span>
+              </span>
+              <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span :class="['w-2 border-t-[1.5px] border-dashed shrink-0', showSp500 ? 'border-[#007AFF]' : 'border-slate-400']"></span>
+                <span class="text-slate-500 dark:text-slate-400 font-sans">回撤</span>
+                <span class="font-bold text-[#007AFF] dark:text-[#66B2FF]">
+                  {{ equityCurveStats.sp500FinalPct !== null ? `${equityCurveStats.sp500MaxDrawdownPct.toFixed(2)}%` : '-' }}
+                </span>
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            @click="showNdx = !showNdx"
+            :title="showNdx ? '点击隐藏纳指100对比曲线' : '点击显示纳指100对比曲线'"
+            :class="[
+              'px-2.5 py-1 rounded-lg border flex sm:flex-col items-center sm:items-stretch justify-between gap-2 sm:gap-0.5 min-w-0 cursor-pointer transition-all text-left',
+              showNdx
+                ? 'bg-[#FFB800]/[0.10] dark:bg-[#FFD000]/[0.12] border-[#FFB800]/45 dark:border-[#FFD000]/35 hover:border-[#FFB800]/70'
+                : 'bg-slate-50/70 dark:bg-slate-900/30 border-slate-200/60 dark:border-slate-800 opacity-50 hover:opacity-80'
+            ]"
+          >
+            <div class="flex items-center gap-1.5 text-[11px] font-bold tracking-tight text-[#C78800] dark:text-[#FFD43B] shrink-0">
+              <span :class="['w-1.5 h-1.5 rounded-full shrink-0', showNdx ? 'bg-[#FFB800] dark:bg-[#FFD000]' : 'bg-slate-400']"></span>
+              <span>纳指100</span>
+            </div>
+            <div class="flex items-center justify-end sm:justify-between gap-2 text-[11px] font-mono tabular-nums">
+              <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span :class="['w-2 h-0.5 rounded-full shrink-0', showNdx ? 'bg-[#FFB800] dark:bg-[#FFD000]' : 'bg-slate-400']"></span>
+                <span class="text-slate-500 dark:text-slate-400 font-sans">收益</span>
+                <span class="font-bold text-[#C78800] dark:text-[#FFD43B]">
+                  {{ equityCurveStats.ndxFinalPct !== null ? `${equityCurveStats.ndxFinalPct >= 0 ? '+' : ''}${equityCurveStats.ndxFinalPct.toFixed(2)}%` : '-' }}
+                </span>
+              </span>
+              <span class="inline-flex items-center gap-1 whitespace-nowrap">
+                <span :class="['w-2 border-t-[1.5px] border-dashed shrink-0', showNdx ? 'border-[#FFB800] dark:border-[#FFD000]' : 'border-slate-400']"></span>
+                <span class="text-slate-500 dark:text-slate-400 font-sans">回撤</span>
+                <span class="font-bold text-[#D99B00] dark:text-[#FFE066]">
+                  {{ equityCurveStats.ndxFinalPct !== null ? `${equityCurveStats.ndxMaxDrawdownPct.toFixed(2)}%` : '-' }}
+                </span>
+              </span>
+            </div>
+          </button>
+        </div>
+
+        <div v-if="!equityCurveStats.dates.length" class="h-48 sm:h-60 flex items-center justify-center text-xs text-slate-400">
           暂无交易流水，无法生成历史收益曲线
         </div>
+        <div v-else-if="isEquityCurveLoading" class="h-48 sm:h-60 flex flex-col items-center justify-center gap-2 text-xs text-slate-400">
+          <div class="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin"></div>
+          <span>收益率曲线数据加载中...</span>
+        </div>
         <template v-else>
-          <div ref="equityChartEl" class="w-full h-52 sm:h-72"></div>
-          <div v-drag-scroll class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-start sm:justify-center overflow-x-auto no-scrollbar">
-            <div class="inline-flex flex-nowrap items-center gap-0.5 p-0.5 rounded-lg bg-slate-100/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 shrink-0">
-              <button
-                v-for="opt in EQUITY_RANGE_OPTIONS"
-                :key="opt.key"
-                type="button"
-                @click="equityCurveRange = opt.key"
-                :class="[
-                  'px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0',
-                  equityCurveRange === opt.key
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                ]"
-              >
-                {{ opt.label }}
-              </button>
-            </div>
-          </div>
+          <div ref="equityChartEl" class="w-full h-48 sm:h-60"></div>
         </template>
       </div>
 
       <!-- 仓位分配饼图 -->
-      <div class="lg:col-span-4 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700 p-2.5 sm:p-5 flex flex-col min-w-0">
-        <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="lg:col-span-4 bg-white dark:bg-[#1C1C1E] rounded-[16px] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none border border-black/[0.05] dark:border-white/[0.08] p-2.5 sm:px-4 sm:py-3 flex flex-col min-w-0">
+        <div class="flex items-center justify-between gap-2 mb-1">
           <div class="flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-purple-500"></span>
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">仓位分配</h3>
           </div>
-          <div class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 text-xs font-mono flex items-center gap-1.5">
+          <div class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-700/70 text-xs font-mono flex items-center gap-1.5">
             <span class="text-slate-500 dark:text-slate-400 font-sans">总仓位:</span>
             <span class="font-bold text-slate-800 dark:text-slate-100">
               {{ accountEquity > 0 ? (((hasLiveOpenQuotes ? totalOpenMarketValue : totalOpenCost) / accountEquity) * 100).toFixed(1) + '%' : '-' }}
@@ -515,43 +640,71 @@
           </div>
         </div>
 
-        <div v-if="!allocationSlices.length" class="h-52 sm:h-72 flex items-center justify-center text-xs text-slate-400">
+        <div v-if="!allocationSlices.length" class="h-48 sm:h-60 flex items-center justify-center text-xs text-slate-400">
           当前暂无在仓持仓或可用权益
         </div>
-        <div v-else ref="allocationChartEl" class="w-full h-64 sm:h-72"></div>
+        <div v-else ref="allocationChartEl" class="w-full h-52 sm:h-64"></div>
       </div>
     </div>
 
     <!-- 账户风险调整绩效（夏普 / 索提诺 / 卡玛 / 历史最大回撤） -->
     <div
       v-if="quantFactorsEnabled && portfolioRiskMetrics.maxDrawdownPct != null"
-      class="bg-white dark:bg-slate-800 p-3 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-sm space-y-2.5"
+      class="bg-white dark:bg-[#1C1C1E] p-3 sm:p-5 rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] shadow-[0_0.5px_0_0_rgba(0,0,0,0.04),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none space-y-2.5"
     >
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span>账户风险调整绩效</span>
         </h3>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-xs font-mono-num">
-        <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-700/70">
-          <div class="text-[10px] text-slate-400 font-sans">夏普比率 (Sharpe)</div>
+        <div class="p-2.5 rounded-[12px] bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/60 border border-black/[0.04] dark:border-white/[0.06]">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] text-slate-400 font-sans">夏普比率 (Sharpe)</span>
+            <span
+              v-if="portfolioRiskMetrics.sharpe != null"
+              class="text-[9px] px-1.5 py-0.2 rounded font-sans font-medium"
+              :class="portfolioRiskMetrics.sharpe >= 2 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : portfolioRiskMetrics.sharpe >= 1 ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : portfolioRiskMetrics.sharpe >= 0 ? 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'"
+            >
+              {{ portfolioRiskMetrics.sharpe >= 2 ? '卓越' : portfolioRiskMetrics.sharpe >= 1 ? '良好' : portfolioRiskMetrics.sharpe >= 0 ? '一般' : '偏弱' }}
+            </span>
+          </div>
           <div class="text-sm sm:text-base font-extrabold mt-0.5" :class="(portfolioRiskMetrics.sharpe ?? 0) >= 1 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-100'">
             {{ portfolioRiskMetrics.sharpe != null ? portfolioRiskMetrics.sharpe.toFixed(2) : '-' }}
           </div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-700/70">
-          <div class="text-[10px] text-slate-400 font-sans">索提诺比率 (Sortino)</div>
+        <div class="p-2.5 rounded-[12px] bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/60 border border-black/[0.04] dark:border-white/[0.06]">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] text-slate-400 font-sans">索提诺比率 (Sortino)</span>
+            <span
+              v-if="portfolioRiskMetrics.sortino != null"
+              class="text-[9px] px-1.5 py-0.2 rounded font-sans font-medium"
+              :class="portfolioRiskMetrics.sortino >= 2.5 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : portfolioRiskMetrics.sortino >= 1.5 ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : portfolioRiskMetrics.sortino >= 0 ? 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'"
+            >
+              {{ portfolioRiskMetrics.sortino >= 2.5 ? '卓越' : portfolioRiskMetrics.sortino >= 1.5 ? '良好' : portfolioRiskMetrics.sortino >= 0 ? '一般' : '偏弱' }}
+            </span>
+          </div>
           <div class="text-sm sm:text-base font-extrabold mt-0.5" :class="(portfolioRiskMetrics.sortino ?? 0) >= 1.5 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-slate-100'">
             {{ portfolioRiskMetrics.sortino != null ? portfolioRiskMetrics.sortino.toFixed(2) : '-' }}
           </div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-700/70">
-          <div class="text-[10px] text-slate-400 font-sans">卡玛比率 (Calmar)</div>
+        <div class="p-2.5 rounded-[12px] bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/60 border border-black/[0.04] dark:border-white/[0.06]">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] text-slate-400 font-sans">卡玛比率 (Calmar)</span>
+            <span
+              v-if="portfolioRiskMetrics.calmar != null"
+              class="text-[9px] px-1.5 py-0.2 rounded font-sans font-medium"
+              :class="portfolioRiskMetrics.calmar >= 2 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : portfolioRiskMetrics.calmar >= 1 ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : portfolioRiskMetrics.calmar >= 0 ? 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'"
+            >
+              {{ portfolioRiskMetrics.calmar >= 2 ? '优秀' : portfolioRiskMetrics.calmar >= 1 ? '稳健' : portfolioRiskMetrics.calmar >= 0 ? '一般' : '偏弱' }}
+            </span>
+          </div>
           <div class="text-sm sm:text-base font-extrabold mt-0.5 text-slate-800 dark:text-slate-100">
             {{ portfolioRiskMetrics.calmar != null ? portfolioRiskMetrics.calmar.toFixed(2) : '-' }}
           </div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-700/70">
+        <div class="p-2.5 rounded-[12px] bg-[#F2F2F7]/80 dark:bg-[#2C2C2E]/60 border border-black/[0.04] dark:border-white/[0.06]">
           <div class="text-[10px] text-slate-400 font-sans">{{ pnlDisplayMode === 'mtm' ? '最大回撤' : '已实现最大回撤' }}</div>
           <div class="text-sm sm:text-base font-extrabold mt-0.5 text-rose-600 dark:text-rose-400">
             -{{ portfolioRiskMetrics.maxDrawdownPct.toFixed(2) }}%
@@ -566,12 +719,13 @@
     <!-- 复盘弹窗 -->
     <div
       v-if="activeRecapModal"
-      class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 animate-fadeIn"
+      data-export-ignore="true"
+      class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/40 backdrop-blur-[2px] animate-fadeIn"
       @click.self="activeRecapModal = null"
     >
-      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-700/80 max-w-2xl w-full max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden animate-scaleUp">
+      <div class="bg-white dark:bg-[#1C1C1E] rounded-[20px] shadow-[0_12px_40px_rgba(0,0,0,0.22)] border border-black/[0.06] dark:border-white/[0.08] max-w-2xl w-full max-h-[92dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden animate-scaleUp">
         <!-- 弹窗 Header -->
-        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-700/80 flex items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-900/30">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-[#C6C6C8]/45 dark:border-[#38383A] flex items-center justify-between gap-2 bg-[#F2F2F7]/60 dark:bg-[#1C1C1E]">
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 font-mono tracking-tight truncate">
@@ -589,70 +743,77 @@
         <!-- 弹窗 Body (核心财务指标 + 各标的盈亏清单) -->
         <div class="p-3.5 sm:p-5 overflow-y-auto space-y-4 custom-scrollbar">
           <!-- 核心财务指标卡片 -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            <!-- 1. 已实现净收益 (主卡片) -->
-            <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/70 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div class="space-y-2.5">
+            <!-- 1. 已实现净收益 (顶部摘要横幅) -->
+            <div class="p-3.5 sm:p-4 rounded-xl bg-slate-50/90 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">已实现净收益</div>
                 <div
-                  class="text-lg sm:text-xl font-extrabold font-mono-num mt-0.5 tracking-tight break-all"
+                  class="text-xl sm:text-2xl font-extrabold font-mono-num mt-0.5 tracking-tight break-all"
                   :class="activeRecapModal.totalPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
                 >
                   {{ isPrivacyMode ? '****' : (activeRecapModal.totalPnl >= 0 ? '+' : '') + '$' + activeRecapModal.totalPnl.toFixed(2) }}
                 </div>
               </div>
-              <div class="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 sm:block sm:text-right sm:space-y-0.5 text-[11px] text-slate-400 font-mono shrink-0">
-                <div class="whitespace-nowrap">成交 <strong class="text-slate-700 dark:text-slate-200 font-bold">{{ activeRecapModal.totalCount }}</strong> 笔</div>
-                <div class="whitespace-nowrap">标的 <strong class="text-slate-700 dark:text-slate-200 font-bold">{{ activeRecapModal.symbolPnLs.length }}</strong> 支</div>
+              <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono shrink-0">
+                <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 whitespace-nowrap">
+                  成交 <strong class="text-slate-800 dark:text-slate-100 font-bold">{{ activeRecapModal.totalCount }}</strong> 笔
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 whitespace-nowrap">
+                  标的 <strong class="text-slate-800 dark:text-slate-100 font-bold">{{ activeRecapModal.symbolPnLs.length }}</strong> 支
+                </span>
               </div>
             </div>
 
-            <!-- 2. 股票收益 -->
-            <div class="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
-              <div class="text-[11px] text-slate-400">股票收益</div>
-              <div
-                class="text-base font-bold font-mono-num mt-1"
-                :class="activeRecapModal.stockPnl > 0 ? 'text-emerald-600 dark:text-emerald-400' : (activeRecapModal.stockPnl < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')"
-              >
-                {{ isPrivacyMode ? '****' : (activeRecapModal.stockPnl > 0 ? '+' : '') + '$' + activeRecapModal.stockPnl.toFixed(2) }}
+            <!-- 2~6 子项盈亏与费用 -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <!-- 2. 股票收益 -->
+              <div class="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
+                <div class="text-[11px] text-slate-400">股票收益</div>
+                <div
+                  class="text-sm sm:text-[15px] font-bold font-mono-num mt-1"
+                  :class="activeRecapModal.stockPnl > 0 ? 'text-emerald-600 dark:text-emerald-400' : (activeRecapModal.stockPnl < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')"
+                >
+                  {{ isPrivacyMode ? '****' : (activeRecapModal.stockPnl > 0 ? '+' : '') + '$' + activeRecapModal.stockPnl.toFixed(2) }}
+                </div>
               </div>
-            </div>
 
-            <!-- 3. 期权收益 -->
-            <div class="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
-              <div class="text-[11px] text-slate-400">期权收益</div>
-              <div
-                class="text-base font-bold font-mono-num mt-1"
-                :class="activeRecapModal.optPnl > 0 ? 'text-emerald-600 dark:text-emerald-400' : (activeRecapModal.optPnl < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')"
-              >
-                {{ isPrivacyMode ? '****' : (activeRecapModal.optPnl > 0 ? '+' : '') + '$' + activeRecapModal.optPnl.toFixed(2) }}
+              <!-- 3. 期权收益 -->
+              <div class="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
+                <div class="text-[11px] text-slate-400">期权收益</div>
+                <div
+                  class="text-sm sm:text-[15px] font-bold font-mono-num mt-1"
+                  :class="activeRecapModal.optPnl > 0 ? 'text-emerald-600 dark:text-emerald-400' : (activeRecapModal.optPnl < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')"
+                >
+                  {{ isPrivacyMode ? '****' : (activeRecapModal.optPnl > 0 ? '+' : '') + '$' + activeRecapModal.optPnl.toFixed(2) }}
+                </div>
               </div>
-            </div>
 
-            <!-- 4. 股息收益 -->
-            <div class="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
-              <div class="text-[11px] text-slate-400">股息收益</div>
-              <div
-                class="text-base font-bold font-mono-num mt-1"
-                :class="activeRecapModal.divPnl > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"
-              >
-                {{ isPrivacyMode ? '****' : (activeRecapModal.divPnl > 0 ? '+' : '') + '$' + activeRecapModal.divPnl.toFixed(2) }}
+              <!-- 4. 股息收益 -->
+              <div class="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
+                <div class="text-[11px] text-slate-400">股息收益</div>
+                <div
+                  class="text-sm sm:text-[15px] font-bold font-mono-num mt-1"
+                  :class="activeRecapModal.divPnl > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"
+                >
+                  {{ isPrivacyMode ? '****' : (activeRecapModal.divPnl > 0 ? '+' : '') + '$' + activeRecapModal.divPnl.toFixed(2) }}
+                </div>
               </div>
-            </div>
 
-            <!-- 5. 手续费 -->
-            <div class="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
-              <div class="text-[11px] text-slate-400">手续费</div>
-              <div class="text-base font-bold font-mono-num mt-1 text-slate-700 dark:text-slate-200">
-                -${{ Math.abs(activeRecapModal.commission).toFixed(2) }}
+              <!-- 5. 手续费 -->
+              <div class="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
+                <div class="text-[11px] text-slate-400">手续费</div>
+                <div class="text-sm sm:text-[15px] font-bold font-mono-num mt-1 text-slate-700 dark:text-slate-200">
+                  -${{ Math.abs(activeRecapModal.commission).toFixed(2) }}
+                </div>
               </div>
-            </div>
 
-            <!-- 6. 预扣税费 -->
-            <div class="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between">
-              <div class="text-[11px] text-slate-400">预扣税费</div>
-              <div class="text-base font-bold font-mono-num mt-1 text-slate-700 dark:text-slate-200">
-                {{ isPrivacyMode ? '****' : (activeRecapModal.taxPnl !== 0 ? (activeRecapModal.taxPnl < 0 ? '-$' : '+$') + Math.abs(activeRecapModal.taxPnl).toFixed(2) : '$0.00') }}
+              <!-- 6. 预扣税费 -->
+              <div class="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60 shadow-2xs flex flex-col justify-between col-span-2 sm:col-span-1">
+                <div class="text-[11px] text-slate-400">预扣税费</div>
+                <div class="text-sm sm:text-[15px] font-bold font-mono-num mt-1 text-slate-700 dark:text-slate-200">
+                  {{ isPrivacyMode ? '****' : (activeRecapModal.taxPnl !== 0 ? (activeRecapModal.taxPnl < 0 ? '-$' : '+$') + Math.abs(activeRecapModal.taxPnl).toFixed(2) : '$0.00') }}
+                </div>
               </div>
             </div>
           </div>
@@ -678,6 +839,9 @@
                       @click="toggleExpandSymbol(item.sym)"
                       class="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors cursor-pointer select-none"
                       :class="{ 'bg-slate-50/60 dark:bg-slate-700/30': expandedRecapSym === item.sym }"
+                      :style="!isPrivacyMode && Math.abs(item.realizedPnl) > 1e-4 ? {
+                        backgroundImage: `linear-gradient(to left, ${item.realizedPnl > 0 ? (theme === 'dark' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.08)') : (theme === 'dark' ? 'rgba(244, 63, 94, 0.14)' : 'rgba(244, 63, 94, 0.08)')} ${Math.min(100, Math.round((Math.abs(item.realizedPnl) / recapMaxAbsPnl) * 100))}%, transparent ${Math.min(100, Math.round((Math.abs(item.realizedPnl) / recapMaxAbsPnl) * 100))}%)`
+                      } : undefined"
                     >
                       <!-- 标的代码与展开指示器 -->
                       <td class="py-2.5 px-3.5 font-semibold text-slate-900 dark:text-slate-100">
@@ -734,7 +898,61 @@
                             </button>
                           </div>
 
-                          <div class="overflow-x-auto rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs">
+                          <!-- 手机端紧凑卡片列表：一屏完整展示，无需左右滑动 -->
+                          <div class="sm:hidden rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs divide-y divide-slate-100 dark:divide-slate-700/40">
+                            <div
+                              v-for="(t, idx) in (showAllRecapTrades ? item.trades : item.trades.slice(0, 50))"
+                              :key="'m-' + idx"
+                              class="px-2.5 py-2 space-y-1 text-[11px] font-mono-num"
+                            >
+                              <div class="flex items-center justify-between gap-2 min-w-0">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                  <span
+                                    class="px-1.5 py-0.2 rounded text-[10px] font-medium shrink-0 font-sans"
+                                    :class="{
+                                      'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400': String(t['交易类型']).includes('买') || String(t['交易类型']).includes('Buy'),
+                                      'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400': String(t['交易类型']).includes('卖') || String(t['交易类型']).includes('Sell'),
+                                      'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400': String(t['交易类型']).includes('股息') || String(t['交易类型']).includes('Dividend')
+                                    }"
+                                  >
+                                    {{ t['交易类型'] }}
+                                  </span>
+                                  <span class="font-mono font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                    {{ t['代码'] }}
+                                  </span>
+                                </div>
+                                <span
+                                  class="font-bold shrink-0"
+                                  :class="(t._realizedPnl || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : ((t._realizedPnl || 0) < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')"
+                                >
+                                  <template v-if="isPrivacyMode">****</template>
+                                  <template v-else-if="Math.abs(t._realizedPnl || 0) > 1e-4">
+                                    {{ (t._realizedPnl || 0) > 0 ? '+$' : '-$' }}{{ Math.abs(Number(t._realizedPnl)).toFixed(2) }}
+                                  </template>
+                                  <template v-else>$0.00</template>
+                                </span>
+                              </div>
+                              <div class="flex items-center justify-between gap-2 text-[10.5px] text-slate-500 dark:text-slate-400">
+                                <span class="truncate">
+                                  {{ t['日期'] }}
+                                  ·
+                                  <span :class="(t['数量'] || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : ((t['数量'] || 0) < 0 ? 'text-rose-600 dark:text-rose-400' : '')">
+                                    {{ t['数量'] != null ? t['数量'] : '-' }}
+                                  </span>
+                                  @ {{ t['价格'] != null ? '$' + Number(t['价格']).toFixed(2) : '-' }}
+                                </span>
+                                <span class="shrink-0">
+                                  净额:
+                                  <strong class="text-slate-700 dark:text-slate-200 font-semibold">
+                                    {{ isPrivacyMode ? '****' : (t['净额'] != null ? (t['净额'] >= 0 ? '+$' : '-$') + Math.abs(Number(t['净额'])).toFixed(2) : '-') }}
+                                  </strong>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- 桌面端完整 7 列表格 -->
+                          <div class="hidden sm:block overflow-x-auto rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs">
                             <table class="w-full text-[11px] text-left">
                               <thead class="bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-100 dark:border-slate-700">
                                 <tr>
@@ -778,14 +996,14 @@
                                     {{ t['价格'] != null ? '$' + Number(t['价格']).toFixed(2) : '-' }}
                                   </td>
                                   <td class="py-1.5 px-2 text-right font-mono text-slate-600 dark:text-slate-300">
-                                    {{ isPrivacyMode ? '****' : (t['净额'] != null ? (t['净额'] >= 0 ? '+' : '') + '$' + Number(t['净额']).toFixed(2) : '-') }}
+                                    {{ isPrivacyMode ? '****' : (t['净额'] != null ? (t['净额'] >= 0 ? '+$' : '-$') + Math.abs(Number(t['净额'])).toFixed(2) : '-') }}
                                   </td>
                                   <td class="py-1.5 px-2.5 text-right font-mono font-bold" :class="(t._realizedPnl || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : ((t._realizedPnl || 0) < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')">
                                     <template v-if="isPrivacyMode">
                                       ****
                                     </template>
                                     <template v-else-if="Math.abs(t._realizedPnl || 0) > 1e-4">
-                                      {{ (t._realizedPnl || 0) > 0 ? '+' : '' }}${{ Number(t._realizedPnl).toFixed(2) }}
+                                      {{ (t._realizedPnl || 0) > 0 ? '+$' : '-$' }}{{ Math.abs(Number(t._realizedPnl)).toFixed(2) }}
                                     </template>
                                     <template v-else>
                                       <span class="text-slate-400 font-normal">$0.00</span>
@@ -832,6 +1050,7 @@ import { useSettings } from '../../composables/useSettings';
 import { useBackHandler } from '../../composables/useBackHandler';
 import type { EChartsOption } from 'echarts';
 import { getUnderlyingSymbol, isCashEquivalentSymbol, isNonSecuritiesItem, isOptionSymbol } from '../../utils/parser';
+import { isTauriEnv } from '../../utils/api';
 import { escapeHtml } from '../../utils/sanitize';
 import { calcPortfolioRiskMetrics } from '../../utils/factors';
 import { computeDailyMtMUnrealizedMap } from '../../utils/equityMtM';
@@ -866,7 +1085,7 @@ const totalOptPremium = computed(() => summary.value.totalOptPremium);
 const totalDivs = computed(() => summary.value.totalDivs);
 const realizedNetProfit = computed(() => summary.value.netProfit);
 
-const { quotesMap, optionQuotesMap, isBackendAvailable, refreshQuotes, refreshOptionQuotes, fetchMultiHistory } = useQuotes();
+const { quotesMap, optionQuotesMap, apiReady, isBackendAvailable, refreshQuotes, refreshOptionQuotes, fetchMultiHistory } = useQuotes();
 const isDashboardActive = computed(() => activeTab.value === 'analytics-behavior');
 const { visibleQuotesMap, visibleOptionQuotesMap } = useThrottledActiveQuotes(isDashboardActive, 800);
 
@@ -1116,6 +1335,7 @@ watch(availableYears, (newYears) => {
 const baseCalendarHeatmapData = computed(() => calculateCalendarHeatmapData(activeFilteredTrades.value));
 
 const equityHistoryMap = shallowRef<Record<string, HistoryCandle[]>>({});
+const equityHistoryLoading = ref(false);
 let equityHistorySeq = 0;
 
 async function loadEquityHistory() {
@@ -1140,6 +1360,7 @@ async function loadEquityHistory() {
   if (!missing.length) return;
 
   const seq = ++equityHistorySeq;
+  equityHistoryLoading.value = true;
   try {
     for (let i = 0; i < missing.length; i += 12) {
       const batch = missing.slice(i, i + 12);
@@ -1149,6 +1370,10 @@ async function loadEquityHistory() {
     }
   } catch {
     // 历史行情拉取失败时保留已有缓存并自动降级
+  } finally {
+    if (seq === equityHistorySeq) {
+      equityHistoryLoading.value = false;
+    }
   }
 }
 
@@ -1899,7 +2124,7 @@ const chartOptions = computed<EChartsOption | null>(() => {
   // 暗黑模式主题响应式适配（VS Code Dark/Light Modern）
   const isDark = theme.value === 'dark';
   const emptyCellColor = isDark ? '#2d2d2d' : '#f3f3f3';
-  const cellBorderColor = isDark ? '#252526' : '#ffffff';
+  const cellBorderColor = isDark ? '#1C1C1E' : '#ffffff';
   const dayLabelColor = isDark ? '#6e7681' : '#8e8e8e';
 
   return {
@@ -1986,6 +2211,11 @@ interface RecapModalState {
 }
 
 const activeRecapModal = ref<RecapModalState | null>(null);
+const recapMaxAbsPnl = computed(() => {
+  const list = activeRecapModal.value?.symbolPnLs;
+  if (!list?.length) return 1;
+  return Math.max(1, ...list.map(s => Math.abs(s.realizedPnl)));
+});
 useBackHandler(() => Boolean(activeRecapModal.value), () => {
   activeRecapModal.value = null;
 });
@@ -2138,32 +2368,152 @@ function openYearModal(year: number) {
 const equityChartEl = ref<HTMLElement | null>(null);
 const { setOption: setEquityOption } = useECharts(equityChartEl);
 
-type EquityCurveRange = '1W' | '1M' | '3M' | '6M' | '1Y' | '3Y' | 'MTD' | 'YTD' | 'ALL';
+type EquityCurveRange = '1M' | '3M' | '6M' | '1Y' | 'YTD' | 'ALL';
 const EQUITY_RANGE_OPTIONS: { key: EquityCurveRange; label: string }[] = [
-  { key: '1W', label: '近一周' },
-  { key: '1M', label: '近一月' },
-  { key: '3M', label: '近三月' },
-  { key: '6M', label: '近六月' },
-  { key: '1Y', label: '近一年' },
-  { key: '3Y', label: '近三年' },
-  { key: 'MTD', label: '本月迄今' },
+  { key: '1M', label: '月度' },
+  { key: '3M', label: '季度' },
+  { key: '6M', label: '半年度' },
+  { key: '1Y', label: '年度' },
   { key: 'YTD', label: '本年迄今' },
   { key: 'ALL', label: '全部' }
 ];
 const equityCurveRange = ref<EquityCurveRange>('ALL');
+const showMyAccount = ref(true);
+const showSp500 = ref(false);
+const showNdx = ref(false);
+const benchmarkCandlesMap = shallowRef<Record<string, HistoryCandle[]>>({});
+const benchmarkLoading = ref(false);
+
+const isEquityCurveLoading = computed(() => {
+  const mtmPending = pnlDisplayMode.value === 'mtm' && equityHistoryLoading.value;
+  const benchPending = (showSp500.value || showNdx.value) && benchmarkLoading.value;
+  return mtmPending || benchPending;
+});
+
+watch(isEquityCurveLoading, (loading, prevLoading) => {
+  if (!loading && prevLoading && isDashboardActive.value) {
+    void nextTick(() => scheduleRenderEquityChart(true));
+  }
+});
+
+async function loadBenchmarkHistory() {
+  if (benchmarkLoading.value) return;
+  if (!isDashboardActive.value) return;
+  if (!apiReady.value && !isBackendAvailable()) return;
+
+  const targets: string[] = [];
+  if (!(('^GSPC') in benchmarkCandlesMap.value)) targets.push('^GSPC');
+  if (!(('^NDX') in benchmarkCandlesMap.value)) targets.push('^NDX');
+  if (!targets.length) return;
+
+  benchmarkLoading.value = true;
+  try {
+    const fetched = await fetchMultiHistory(targets, '5y', false);
+    const nextMap = { ...benchmarkCandlesMap.value };
+    for (const sym of targets) {
+      const candles = (fetched[sym] || [])
+        .filter(c => c.date && Number.isFinite(c.close) && c.close > 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      if (candles.length > 0) {
+        nextMap[sym] = candles;
+      }
+    }
+    benchmarkCandlesMap.value = nextMap;
+  } catch {
+    // 基准指数拉取失败时静默降级，不影响主收益曲线展示
+  } finally {
+    benchmarkLoading.value = false;
+  }
+}
+
+watch(
+  [isDashboardActive, apiReady],
+  () => {
+    if (isDashboardActive.value) {
+      void loadBenchmarkHistory();
+    }
+  },
+  { immediate: true }
+);
+
+function calcBenchmarkSeries(
+  candles: HistoryCandle[],
+  navSeries: { date: string; nav: number }[],
+  startIdx: number,
+  calcPct: (cur: number, ref: number) => number
+): {
+  pcts: (number | null)[];
+  drawdownPcts: (number | null)[];
+  finalPct: number | null;
+  maxDrawdownPct: number;
+} {
+  const getCloseOnOrBefore = (dateStr: string): number | null => {
+    if (!candles.length || dateStr < candles[0].date) return null;
+    let lo = 0;
+    let hi = candles.length - 1;
+    let ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (candles[mid].date <= dateStr) {
+        ans = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return ans >= 0 ? candles[ans].close : null;
+  };
+
+  let refClose: number | null = null;
+  if (candles.length > 0 && navSeries.length > 0) {
+    if (startIdx > 0) {
+      refClose = getCloseOnOrBefore(navSeries[startIdx - 1].date);
+    }
+    if (refClose === null) {
+      for (let i = startIdx; i < navSeries.length; i++) {
+        const c = getCloseOnOrBefore(navSeries[i].date);
+        if (c !== null) {
+          refClose = c;
+          break;
+        }
+      }
+    }
+  }
+
+  const pcts: (number | null)[] = [];
+  const drawdownPcts: (number | null)[] = [];
+  let peakClose = refClose ?? 0;
+  let finalPct: number | null = null;
+  let maxDrawdownPct = 0;
+
+  for (let i = startIdx; i < navSeries.length; i++) {
+    const curClose = refClose !== null && refClose > 0 ? getCloseOnOrBefore(navSeries[i].date) : null;
+    if (curClose !== null && curClose > 0 && refClose !== null && refClose > 0) {
+      if (curClose > peakClose) peakClose = curClose;
+      const pct = Number(calcPct(curClose, refClose).toFixed(2));
+      const ddPct = peakClose > 0 ? ((curClose - peakClose) / peakClose) * 100 : 0;
+      if (ddPct < maxDrawdownPct) maxDrawdownPct = ddPct;
+      pcts.push(pct);
+      drawdownPcts.push(Number(ddPct.toFixed(2)));
+      finalPct = pct;
+    } else {
+      pcts.push(null);
+      drawdownPcts.push(null);
+    }
+  }
+
+  return { pcts, drawdownPcts, finalPct, maxDrawdownPct };
+}
 
 function calcEquityRangeCutoffDate(lastDateStr: string, range: EquityCurveRange): string {
   if (range === 'ALL' || !/^\d{4}-\d{2}-\d{2}$/.test(lastDateStr)) return '';
-  if (range === 'MTD') return `${lastDateStr.slice(0, 7)}-01`;
   if (range === 'YTD') return `${lastDateStr.slice(0, 4)}-01-01`;
   const [y, m, d] = lastDateStr.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  if (range === '1W') dt.setUTCDate(dt.getUTCDate() - 7);
-  else if (range === '1M') dt.setUTCMonth(dt.getUTCMonth() - 1);
+  if (range === '1M') dt.setUTCMonth(dt.getUTCMonth() - 1);
   else if (range === '3M') dt.setUTCMonth(dt.getUTCMonth() - 3);
   else if (range === '6M') dt.setUTCMonth(dt.getUTCMonth() - 6);
   else if (range === '1Y') dt.setUTCFullYear(dt.getUTCFullYear() - 1);
-  else if (range === '3Y') dt.setUTCFullYear(dt.getUTCFullYear() - 3);
   return dt.toISOString().slice(0, 10);
 }
 
@@ -2200,7 +2550,19 @@ const equityCurveStats = computed(() => {
   const navSeries: { date: string; nav: number }[] = [];
 
   let depIdx = 0;
-  let equity = hasDeposits ? 0 : baseCapital;
+  const firstPosDep = depositEntries.find(e => e[1] > 0);
+  const hasRowsBeforeFirstDep =
+    !firstPosDep || (rows.length > 0 && rows[0][0] < firstPosDep[0]);
+  let equity = baseCapital;
+  if (hasDeposits) {
+    if (hasRowsBeforeFirstDep) {
+      const windowNetDep = depositEntries.reduce((a, b) => a + b[1], 0);
+      const inferredStart = baseCapital - windowNetDep;
+      equity = inferredStart > 0 ? inferredStart : baseCapital;
+    } else {
+      equity = 0;
+    }
+  }
   let prevUnr = 0;
   let nav = 1;
 
@@ -2217,7 +2579,8 @@ const equityCurveStats = computed(() => {
     }
 
     if (hasBase) {
-      const capitalBase = Math.max(0, equity + dep);
+      // 入金按期初生效、取款按期末生效，避免当日取款压小分母导致收益率畸变
+      const capitalBase = Math.max(0, equity + Math.max(0, dep));
       equity = equity + dep + dailyPnl;
       if (capitalBase > 0) {
         const r = dailyPnl / capitalBase;
@@ -2269,6 +2632,9 @@ const equityCurveStats = computed(() => {
     }
   }
 
+  const sp500Series = calcBenchmarkSeries(benchmarkCandlesMap.value['^GSPC'] || [], navSeries, startIdx, calcNavPct);
+  const ndxSeries = calcBenchmarkSeries(benchmarkCandlesMap.value['^NDX'] || [], navSeries, startIdx, calcNavPct);
+
   const lastNav = navSeries.length > 0 ? navSeries[navSeries.length - 1].nav : refNav;
   const finalPct = hasBase ? calcNavPct(lastNav, refNav) : 0;
 
@@ -2276,26 +2642,48 @@ const equityCurveStats = computed(() => {
     dates,
     cumPcts,
     drawdownPcts,
+    sp500Pcts: sp500Series.pcts,
+    sp500DrawdownPcts: sp500Series.drawdownPcts,
+    sp500FinalPct: sp500Series.finalPct,
+    sp500MaxDrawdownPct: sp500Series.maxDrawdownPct,
+    ndxPcts: ndxSeries.pcts,
+    ndxDrawdownPcts: ndxSeries.drawdownPcts,
+    ndxFinalPct: ndxSeries.finalPct,
+    ndxMaxDrawdownPct: ndxSeries.maxDrawdownPct,
     finalPct,
     maxDrawdownPct,
     hasBase
   };
 });
 
+const myAccountColor = computed(() => (equityCurveStats.value.finalPct >= 0 ? upColor.value : downColor.value));
+
 function renderEquityChart() {
   const stats = equityCurveStats.value;
   if (!stats.dates.length || !equityChartEl.value) return;
 
   const isDark = theme.value === 'dark';
-  const privacy = isPrivacyMode.value;
   const { upHex, downHex, upRgbaTop, upRgbaBottom, downRgbaTop, downRgbaBottom } = getTrendColors();
   const lineColor = stats.finalPct >= 0 ? upHex : downHex;
   const areaTop = stats.finalPct >= 0 ? upRgbaTop : downRgbaTop;
   const areaBottom = stats.finalPct >= 0 ? upRgbaBottom : downRgbaBottom;
-  const drawdownHex = '#3b82f6';
+  const drawdownHex = lineColor;
+  const sp500Hex = '#007AFF';
+  const ndxHex = isDark ? '#FFD000' : '#F59E0B';
+  const hasMyAccount = showMyAccount.value;
+  const hasSp500 = showSp500.value && stats.sp500FinalPct !== null;
+  const hasNdx = showNdx.value && stats.ndxFinalPct !== null;
 
+  const isNarrow = (equityChartEl.value.clientWidth || 360) < 480;
   // 计算对齐 0% 且上下留白的纵坐标刻度
-  const allYVals = [...stats.cumPcts, ...stats.drawdownPcts, 0].filter(v => Number.isFinite(v));
+  const myValidVals = hasMyAccount ? [...stats.cumPcts, ...stats.drawdownPcts] : [];
+  const sp500ValidVals = hasSp500
+    ? [...stats.sp500Pcts, ...stats.sp500DrawdownPcts].filter((v): v is number => v !== null && Number.isFinite(v))
+    : [];
+  const ndxValidVals = hasNdx
+    ? [...stats.ndxPcts, ...stats.ndxDrawdownPcts].filter((v): v is number => v !== null && Number.isFinite(v))
+    : [];
+  const allYVals = [...myValidVals, ...sp500ValidVals, ...ndxValidVals, 0].filter(v => Number.isFinite(v));
   const rawMinY = Math.min(...allYVals);
   const rawMaxY = Math.max(...allYVals);
   const rawSpanY = Math.max(1, rawMaxY - rawMinY);
@@ -2311,39 +2699,32 @@ function renderEquityChart() {
     animationDurationUpdate: 0,
     tooltip: {
       trigger: 'axis',
-      backgroundColor: isDark ? '#252526' : '#ffffff',
-      borderColor: isDark ? '#3c3c3c' : '#e5e5e5',
-      textStyle: { color: isDark ? '#cccccc' : '#1f1f1f', fontSize: 12 },
+      backgroundColor: isDark ? '#1C1C1E' : '#ffffff',
+      borderColor: isDark ? '#38383A' : '#E5E5EA',
+      textStyle: { color: isDark ? '#FFFFFF' : '#000000', fontSize: 12 },
       formatter: (params: any) => {
         if (!Array.isArray(params) || !params.length) return '';
         const date = escapeHtml(params[0].axisValue);
         const lines = params.map((p: any) => {
-          const val = Number(p.value || 0);
-          const valStr = privacy
-            ? '****'
-            : `${val >= 0 && p.seriesName !== '回撤' ? '+' : ''}${val.toFixed(2)}%`;
+          const isDrawdown = p.seriesName.includes('回撤');
+          if (p.value == null || !Number.isFinite(Number(p.value))) {
+            return `${p.marker} ${p.seriesName}: <b>-</b>`;
+          }
+          const val = Number(p.value);
+          const valStr = `${val >= 0 && !isDrawdown ? '+' : ''}${val.toFixed(2)}%`;
           return `${p.marker} ${p.seriesName}: <b>${valStr}</b>`;
         });
         return `<div style="font-family:monospace;margin-bottom:4px">${date}</div>${lines.join('<br/>')}`;
       }
     },
     legend: {
-      top: 0,
-      right: 10,
-      itemWidth: 14,
-      itemHeight: 3,
-      itemGap: 14,
-      textStyle: { color: isDark ? '#9d9d9d' : '#616161', fontSize: 11 },
-      data: [
-        { name: '累计收益率', icon: 'roundRect' },
-        { name: '回撤', icon: 'path://M0,0 L5,0 L5,2 L0,2 Z M9,0 L14,0 L14,2 L9,2 Z' }
-      ]
+      show: false
     },
     grid: {
-      left: 10,
-      right: 18,
-      top: 34,
-      bottom: 10,
+      left: 6,
+      right: 12,
+      top: 6,
+      bottom: 2,
       containLabel: true
     },
     xAxis: {
@@ -2351,8 +2732,8 @@ function renderEquityChart() {
       data: stats.dates,
       boundaryGap: false,
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: isDark ? '#3c3c3c' : '#e2e8f0' } },
-      axisPointer: { lineStyle: { color: isDark ? '#64748b' : '#94a3b8', type: 'dashed', width: 1 } },
+      axisLine: { lineStyle: { color: isDark ? '#38383A' : '#E5E5EA' } },
+      axisPointer: { lineStyle: { color: isDark ? '#8E8E93' : '#6C6C70', type: 'dashed', width: 1 } },
       axisLabel: { show: false }
     },
     yAxis: {
@@ -2362,14 +2743,13 @@ function renderEquityChart() {
       interval: yStep,
       axisLine: { show: false },
       axisTick: { show: false },
-      splitLine: { lineStyle: { color: isDark ? '#2b2b2b' : '#f1f5f9', type: 'dashed' } },
+      splitLine: { lineStyle: { color: isDark ? '#38383A' : '#E5E5EA', type: 'dashed' } },
       axisLabel: {
-        color: isDark ? '#94a3b8' : '#64748b',
+        color: isDark ? '#8E8E93' : '#6C6C70',
         fontSize: 10.5,
         fontFamily: monoFont,
         margin: 10,
         formatter: (v: number) => {
-          if (privacy) return '***';
           const rounded = Math.abs(v) < 1e-9 ? 0 : Math.round(v * 10) / 10;
           if (rounded === 0) return '0%';
           const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
@@ -2378,47 +2758,99 @@ function renderEquityChart() {
       }
     },
     series: [
-      {
-        name: '累计收益率',
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        data: stats.cumPcts,
-        lineStyle: { width: 2, color: lineColor },
-        itemStyle: { color: lineColor },
-        markLine: {
-          silent: true,
-          symbol: 'none',
-          lineStyle: { color: isDark ? '#475569' : '#cbd5e1', type: 'solid', width: 1 },
-          label: { show: false },
-          data: [{ yAxis: 0 }]
-        },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: areaTop },
-              { offset: 1, color: areaBottom }
-            ]
-          }
-        }
-      },
-      {
-        name: '回撤',
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        data: stats.drawdownPcts,
-        lineStyle: { width: 1.5, type: 'dashed', color: drawdownHex },
-        itemStyle: { color: drawdownHex },
-        areaStyle: {
-          color: hexToRgba(drawdownHex, 0.14)
-        }
-      }
+      ...(hasMyAccount
+        ? [
+            {
+              name: '累计收益率',
+              type: 'line' as const,
+              smooth: true,
+              showSymbol: false,
+              data: stats.cumPcts,
+              lineStyle: { width: 2, color: lineColor },
+              itemStyle: { color: lineColor },
+              markLine: {
+                silent: true,
+                symbol: 'none',
+                lineStyle: { color: isDark ? '#48484A' : '#D1D1D6', type: 'solid' as const, width: 1 },
+                label: { show: false },
+                data: [{ yAxis: 0 }]
+              },
+              areaStyle: {
+                color: {
+                  type: 'linear' as const,
+                  x: 0,
+                  y: 0,
+                  x2: 0,
+                  y2: 1,
+                  colorStops: [
+                    { offset: 0, color: areaTop },
+                    { offset: 1, color: areaBottom }
+                  ]
+                }
+              }
+            },
+            {
+              name: '回撤',
+              type: 'line' as const,
+              smooth: true,
+              showSymbol: false,
+              data: stats.drawdownPcts,
+              lineStyle: { width: 1.5, type: 'dashed' as const, color: drawdownHex, opacity: 0.78 },
+              itemStyle: { color: drawdownHex },
+              areaStyle: {
+                color: hexToRgba(drawdownHex, 0.12)
+              }
+            }
+          ]
+        : []),
+      ...(hasSp500
+        ? [
+            {
+              name: '标普500',
+              type: 'line' as const,
+              smooth: true,
+              showSymbol: false,
+              connectNulls: false,
+              data: stats.sp500Pcts,
+              lineStyle: { width: 1.75, color: sp500Hex },
+              itemStyle: { color: sp500Hex }
+            },
+            {
+              name: '标普500回撤',
+              type: 'line' as const,
+              smooth: true,
+              showSymbol: false,
+              connectNulls: false,
+              data: stats.sp500DrawdownPcts,
+              lineStyle: { width: 1.5, type: 'dashed' as const, color: sp500Hex, opacity: 0.85 },
+              itemStyle: { color: sp500Hex }
+            }
+          ]
+        : []),
+      ...(hasNdx
+        ? [
+            {
+              name: '纳指100',
+              type: 'line' as const,
+              smooth: true,
+              showSymbol: false,
+              connectNulls: false,
+              data: stats.ndxPcts,
+              lineStyle: { width: 1.75, color: ndxHex },
+              itemStyle: { color: ndxHex }
+            },
+            {
+              name: '纳指100回撤',
+              type: 'line' as const,
+              smooth: true,
+              showSymbol: false,
+              connectNulls: false,
+              data: stats.ndxDrawdownPcts,
+              lineStyle: { width: 1.5, type: 'dashed' as const, color: ndxHex, opacity: 0.85 },
+              itemStyle: { color: ndxHex }
+            }
+          ]
+        : [])
     ]
   };
 
@@ -2432,7 +2864,7 @@ function scheduleRenderEquityChart(force = false) {
   if (!isDashboardActive.value) return;
   const stats = equityCurveStats.value;
   if (!stats.dates.length) return;
-  const key = `${stats.dates.length}|${stats.finalPct.toFixed(2)}|${stats.maxDrawdownPct.toFixed(2)}|${chartScaleMode.value}|${theme.value}|${isPrivacyMode.value}|${upColor.value}|${downColor.value}`;
+  const key = `${stats.dates.length}|${stats.finalPct.toFixed(2)}|${stats.maxDrawdownPct.toFixed(2)}|${showMyAccount.value}|${showSp500.value}|${stats.sp500FinalPct ?? 'none'}|${stats.sp500MaxDrawdownPct.toFixed(2)}|${showNdx.value}|${stats.ndxFinalPct ?? 'none'}|${stats.ndxMaxDrawdownPct.toFixed(2)}|${chartScaleMode.value}|${theme.value}|${upColor.value}|${downColor.value}`;
   if (!force && key === lastEquityRenderKey) return;
 
   if (equityRenderTimer) clearTimeout(equityRenderTimer);
@@ -2504,14 +2936,47 @@ function renderAllocationChart() {
 
   const isDark = theme.value === 'dark';
   const privacy = isPrivacyMode.value;
-  const palette = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#6366f1', '#84cc16', '#94a3b8'];
+  const containerWidth = allocationChartEl.value.clientWidth || 360;
+  const containerHeight = allocationChartEl.value.clientHeight || 240;
+  const isNarrow = containerWidth < 420;
+  const nameW = isNarrow ? 34 : 40;
+  const pctW = isNarrow ? 34 : 38;
+  const labelTotalW = nameW + pctW;
+  const outerR = Math.round(
+    Math.min(containerHeight * 0.28, Math.max(36, containerWidth / 2 - labelTotalW - 22))
+  );
+  const innerR = Math.round(outerR * 0.62);
+  const freeLineSpace = Math.max(10, Math.floor(containerWidth / 2 - outerR - labelTotalW - 10));
+  const lineLen1 = Math.min(12, Math.max(5, Math.floor(freeLineSpace * 0.45)));
+  const lineLen2 = Math.min(16, Math.max(5, freeLineSpace - lineLen1));
+  const palette = ['#007AFF', '#5856D6', '#34C759', '#FF9500', '#FF2D55', '#5AC8FA', '#AF52DE', '#FFCC00', '#8E8E93'];
+  const openPosCount = nonCashOpenPositions.value.length;
+  const posVal = hasLiveOpenQuotes.value ? totalOpenMarketValue.value : totalOpenCost.value;
+  const posPctText = accountEquity.value > 0 ? `${((posVal / accountEquity.value) * 100).toFixed(1)}%` : '-';
 
   const option: EChartsOption = {
+    title: {
+      text: posPctText,
+      subtext: openPosCount > 0 ? `${openPosCount} 标的` : '纯现金',
+      left: 'center',
+      top: '41%',
+      itemGap: 2,
+      textStyle: {
+        color: isDark ? '#FFFFFF' : '#000000',
+        fontSize: innerR < 40 ? 11 : isNarrow ? 12 : 14,
+        fontWeight: 800,
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
+      },
+      subtextStyle: {
+        color: isDark ? '#8E8E93' : '#6C6C70',
+        fontSize: 10
+      }
+    },
     tooltip: {
       trigger: 'item',
-      backgroundColor: isDark ? '#252526' : '#ffffff',
-      borderColor: isDark ? '#3c3c3c' : '#e5e5e5',
-      textStyle: { color: isDark ? '#cccccc' : '#1f1f1f', fontSize: 12 },
+      backgroundColor: isDark ? '#1C1C1E' : '#ffffff',
+      borderColor: isDark ? '#38383A' : '#E5E5EA',
+      textStyle: { color: isDark ? '#FFFFFF' : '#000000', fontSize: 12 },
       formatter: (p: any) => {
         const val = Number(p.value || 0);
         const valStr = privacy ? '****' : '$' + formatCurrency(val);
@@ -2528,38 +2993,78 @@ function renderAllocationChart() {
       }
     },
     legend: {
+      type: 'plain',
       bottom: 0,
-      left: 'center',
+      left: 4,
+      right: 4,
+      padding: [2, 0, 0, 0],
       itemWidth: 10,
       itemHeight: 10,
-      textStyle: { color: isDark ? '#9d9d9d' : '#616161', fontSize: 10.5 }
+      itemGap: isNarrow ? 6 : 8,
+      textStyle: { color: isDark ? '#9d9d9d' : '#616161', fontSize: isNarrow ? 10 : 10.5 }
     },
     series: [
       {
         name: '仓位分配',
         type: 'pie',
-        radius: ['44%', '70%'],
-        center: ['50%', '43%'],
+        radius: [innerR, outerR],
+        center: ['50%', '48%'],
         avoidLabelOverlap: true,
         itemStyle: {
           borderRadius: 5,
-          borderColor: isDark ? '#1e293b' : '#ffffff',
+          borderColor: isDark ? '#1C1C1E' : '#ffffff',
           borderWidth: 2
+        },
+        emphasis: {
+          scale: true,
+          scaleSize: 5,
+          labelLine: {
+            lineStyle: {
+              width: 2,
+              opacity: 1
+            }
+          }
         },
         label: {
           show: true,
-          fontSize: 10,
-          color: isDark ? '#cbd5e1' : '#475569',
-          formatter: '{b} {d}%'
+          alignTo: 'labelLine',
+          distanceToLabelLine: 4,
+          minMargin: 6,
+          overflow: 'none',
+          formatter: (p: any) => `{name|${p.name}}{pct|${Number(p.percent).toFixed(1)}%}`,
+          rich: {
+            name: {
+              width: nameW,
+              align: 'left',
+              lineHeight: 15,
+              fontSize: isNarrow ? 10 : 10.5,
+              fontWeight: 700,
+              color: isDark ? '#FFFFFF' : '#000000'
+            },
+            pct: {
+              width: pctW,
+              align: 'left',
+              lineHeight: 15,
+              fontSize: isNarrow ? 9.5 : 10,
+              fontWeight: 600,
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+              color: isDark ? '#8E8E93' : '#6C6C70'
+            }
+          }
         },
         labelLine: {
-          length: 8,
-          length2: 6
+          length: lineLen1,
+          length2: lineLen2,
+          smooth: 0.2,
+          lineStyle: {
+            width: 1.2,
+            opacity: 0.65
+          }
         },
         data: slices.map((s, idx) => ({
           ...s,
           itemStyle: {
-            color: s.isCash ? (isDark ? '#475569' : '#cbd5e1') : palette[idx % palette.length]
+            color: s.isCash ? (isDark ? '#48484A' : '#D1D1D6') : palette[idx % palette.length]
           }
         }))
       }
@@ -2577,7 +3082,7 @@ let allocationObserver: IntersectionObserver | null = null;
 function scheduleRenderAllocationChart(force = false) {
   if (!isDashboardActive.value || !isAllocationInView.value) return;
   const slices = allocationSlices.value;
-  const key = `${slices.map(s => `${s.symbol}:${s.value.toFixed(0)}`).join('|')}|${theme.value}|${isPrivacyMode.value}`;
+  const key = `${slices.map(s => `${s.symbol}:${s.value.toFixed(0)}`).join('|')}|${accountEquity.value.toFixed(0)}|${nonCashOpenPositions.value.length}|${theme.value}|${isPrivacyMode.value}`;
   if (!force && key === lastAllocationRenderKey) return;
   if (allocationRenderTimer) clearTimeout(allocationRenderTimer);
   allocationRenderTimer = setTimeout(() => {
@@ -2588,7 +3093,108 @@ function scheduleRenderAllocationChart(force = false) {
   }, 350);
 }
 
+const dashboardExportRef = ref<HTMLElement | null>(null);
+
+async function handleExportDashboardImage() {
+  try {
+    const el = dashboardExportRef.value;
+    if (!el) return;
+    let chartJustRendered = false;
+    if (!lastEquityRenderKey) {
+      scheduleRenderEquityChart(true);
+      chartJustRendered = true;
+    }
+    if (!isAllocationInView.value) {
+      isAllocationInView.value = true;
+      renderAllocationChart();
+      chartJustRendered = true;
+    }
+    if (chartJustRendered) {
+      await nextTick();
+      await new Promise((resolve) => setTimeout(resolve, 380));
+    }
+    const { toPng } = await import('html-to-image');
+    const bg = theme.value === 'dark' ? '#000000' : '#F2F2F7';
+    const padPx = 16;
+    const contentW = Math.ceil(el.scrollWidth);
+    const contentH = Math.ceil(el.scrollHeight);
+    const exportW = contentW + padPx * 2;
+    const exportH = contentH + padPx * 2;
+    const dataUrl = await toPng(el, {
+      width: exportW,
+      height: exportH,
+      pixelRatio: Math.min(2, Math.max(1.5, window.devicePixelRatio || 2)),
+      backgroundColor: bg,
+      cacheBust: true,
+      style: {
+        boxSizing: 'border-box',
+        width: `${exportW}px`,
+        height: `${exportH}px`,
+        padding: `${padPx}px`,
+        margin: '0'
+      },
+      filter: (node) => !(node instanceof HTMLElement && node.dataset.exportIgnore === 'true')
+    });
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+    const filename = `交易复盘_${stamp}.png`;
+
+    if (isTauriEnv()) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const commaIdx = dataUrl.indexOf(',');
+        const dataBase64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+        await invoke<string | null>('save_exported_image', { filename, dataBase64 });
+        return;
+      } catch (tauriErr) {
+        if (String(tauriErr) !== 'use_web_fallback') {
+          throw tauriErr;
+        }
+      }
+    }
+
+    const showPicker = (window as unknown as {
+      showSaveFilePicker?: (opts: {
+        suggestedName?: string;
+        types?: { description?: string; accept: Record<string, string[]> }[];
+      }) => Promise<{ createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }> }>;
+    }).showSaveFilePicker;
+
+    if (typeof showPicker === 'function') {
+      try {
+        const handle = await showPicker({
+          suggestedName: filename,
+          types: [{ description: 'PNG 图片', accept: { 'image/png': ['.png'] } }]
+        });
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return;
+      } catch (pickerErr: unknown) {
+        if (pickerErr instanceof DOMException && pickerErr.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } catch (err) {
+    console.error('导出交易复盘图表失败:', err);
+  } finally {
+    window.dispatchEvent(new CustomEvent('tradereview:export-dashboard-done'));
+  }
+}
+
 onMounted(() => {
+  window.addEventListener('tradereview:export-dashboard', handleExportDashboardImage);
   scheduleRenderEquityChart(true);
   if (allocationChartEl.value && typeof IntersectionObserver !== 'undefined') {
     allocationObserver = new IntersectionObserver(
@@ -2625,7 +3231,7 @@ watch(isDashboardActive, (active) => {
   }
 });
 
-watch([equityCurveStats, theme, isPrivacyMode, upColor, downColor], () => {
+watch([equityCurveStats, showMyAccount, showSp500, showNdx, theme, upColor, downColor], () => {
   scheduleRenderEquityChart();
 });
 
@@ -2634,6 +3240,7 @@ watch([allocationSlices, theme, isPrivacyMode], () => {
 });
 
 onUnmounted(() => {
+  window.removeEventListener('tradereview:export-dashboard', handleExportDashboardImage);
   allocationObserver?.disconnect();
   allocationObserver = null;
   if (equityRenderTimer) {

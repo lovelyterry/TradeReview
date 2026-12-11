@@ -113,7 +113,7 @@ export function calcCostBasis(trades: Trade[], mutateTrades = true): { openRows:
         markTrade(t, t['净额'] || 0);
       }
       // 统计该标的产生的股息/替代支付收益
-      else if (['股息', '替代支付', 'Dividend', 'Payment In Lieu'].includes(type)) {
+      else if (['股息', '替代支付', 'Dividend', 'Dividends', 'Payment In Lieu', 'Payment in Lieu'].includes(type)) {
         divSum += (t['净额'] || 0);
         markTrade(t, t['净额'] || 0);
       }
@@ -297,8 +297,8 @@ export function calcCostBasis(trades: Trade[], mutateTrades = true): { openRows:
     const netDivAndTax = divSum + taxSum;
     const combinedPnl = realizedPnl + closedOptPremium + netDivAndTax;
 
-    // 如果当前仍有正股持仓 或 仍有尚未平仓的期权，计入当前持仓列表 (Open Position)
-    if (Math.abs(runningQty) > 1e-5 || Math.abs(runningOptionQty) > 1e-5) {
+    // 如果当前仍有正股持仓 或 仍有尚未平仓的期权（兼容净合约数为 0 的多腿价差组合），计入当前持仓列表 (Open Position)
+    if (Math.abs(runningQty) > 1e-5 || openOptions.length > 0) {
       const hasStock = Math.abs(runningQty) > 1e-5;
       const absCost = Math.abs(runningCost);
       const absQty = hasStock ? Math.abs(runningQty) : 0;
@@ -359,7 +359,7 @@ export function calcCostBasis(trades: Trade[], mutateTrades = true): { openRows:
           const lots = optionLots[symStr];
           let optHead = optHeads[symStr];
 
-          if (optHead >= lots.length || (lots[optHead].qty > 0 && qty > 0) || (lots[optHead].qty < 0 && qty < 0)) {
+          if (optHead >= lots.length || (lots[optHead].isSell && qty < 0) || (!lots[optHead].isSell && qty > 0)) {
             const isSell = qty < 0;
             let perUnitCapital = 0;
             if (isSell) {
@@ -402,7 +402,7 @@ export function calcCostBasis(trades: Trade[], mutateTrades = true): { openRows:
           const qty = Number(t['数量']) || 0;
           const price = Math.abs(Number(t['价格']) || 0);
           if (type === '拆股' || type === 'Split') {
-            if (currentStockQty > 1e-5 && currentStockQty + qty > 1e-5) {
+            if (Math.abs(currentStockQty) > 1e-5 && Math.sign(currentStockQty + qty) === Math.sign(currentStockQty)) {
               const ratio = (currentStockQty + qty) / currentStockQty;
               for (let i = stockHead; i < stockLots.length; i++) {
                 stockLots[i].qty *= ratio;
@@ -473,13 +473,16 @@ export function calcCostBasis(trades: Trade[], mutateTrades = true): { openRows:
         }
       }
 
-      // 加上目前尚未平仓的期权段截至今天的 Capital-Days
+      // 加上目前尚未平仓的期权段截至到期日或今天的 Capital-Days
       for (const [symStr, lots] of Object.entries(optionLots)) {
         const h = optHeads[symStr] || 0;
+        const expiryStr = parseOptionExpiryDate(symStr);
+        const expiryMs = expiryStr ? Date.parse(expiryStr) : NaN;
+        const endMs = !isNaN(expiryMs) ? Math.min(nowMs, expiryMs) : nowMs;
         for (let i = h; i < lots.length; i++) {
           const head = lots[i];
           if (head.qty > 1e-5 && head.netCost > 0) {
-            const days = Math.max(1, Math.round((nowMs - head.dateMs) / 86400000));
+            const days = Math.max(1, Math.round((endMs - head.dateMs) / 86400000));
             openCapitalDays += head.netCost * head.qty * days;
           }
         }
@@ -522,7 +525,7 @@ export function calcCostBasis(trades: Trade[], mutateTrades = true): { openRows:
       closedRows.push({
         sym,
         realized: realizedPnl,
-        optPremium: optPremium,
+        optPremium: closedOptPremium,
         divSum: divSum,
         taxSum: taxSum,
         combinedPnl: combinedPnl,
@@ -608,24 +611,28 @@ export function computeSummaryStats(
 
   const { openRows, closedRows } = calcCostBasis(filteredTrades, false);
   let totalOptPremium = 0;
-  for (const r of openRows) {
-    totalOptPremium += r.optPremium;
-  }
-  for (const r of closedRows) {
-    totalOptPremium += r.optPremium;
-  }
 
   if (isDateFiltered) {
-    // 日期筛选下仅汇总正股平仓的 _realizedPnl（期权与股息已分别由 totalOptPremium 与 totalDivs 统计），避免重复计入
-    totalRealized = filteredTrades.reduce((acc, t) => {
+    // 日期筛选下，正股与期权已实现盈亏均汇总全历史预计算的 _realizedPnl，避免跨筛选窗口开平仓的期权算错
+    for (const t of filteredTrades) {
       const symStr = String(t['代码'] || '');
       const type = String(t['交易类型'] || '');
-      if (isOptionSymbol(symStr) || !TRADE_TYPES.has(type)) return acc;
-      return acc + (Number((t as any)._realizedPnl) || 0);
-    }, 0);
+      const realized = Number((t as any)._realizedPnl) || 0;
+      if (isOptionSymbol(symStr)) {
+        totalOptPremium += realized;
+      } else if (TRADE_TYPES.has(type)) {
+        totalRealized += realized;
+      }
+    }
   } else {
-    for (const r of openRows) totalRealized += r.realized;
-    for (const r of closedRows) totalRealized += r.realized;
+    for (const r of openRows) {
+      totalOptPremium += r.optPremium;
+      totalRealized += r.realized;
+    }
+    for (const r of closedRows) {
+      totalOptPremium += r.optPremium;
+      totalRealized += r.realized;
+    }
   }
 
   const netProfit = totalRealized + totalOptPremium + totalDivs + totalOtherFees;
@@ -944,6 +951,7 @@ export function calculateXirr(
   if (!hasPos || !hasNeg) return null;
 
   const d0 = sorted[0].ts;
+  if (sorted[sorted.length - 1].ts <= d0) return null;
   const MS_PER_YEAR = 1000 * 60 * 60 * 24 * 365;
   const times = sorted.map(c => (c.ts - d0) / MS_PER_YEAR);
 
